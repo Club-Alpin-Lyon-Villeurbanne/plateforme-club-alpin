@@ -1,20 +1,33 @@
-{% macro contact_form(form, style) %}
+{% macro contact_form(form, style, quota) %}
     <div id="trigger-userinfo" style="{{ style }}">
         <hr  />
-        {{ form_start(form) }}
-
         <h2>Formulaire de contact</h2>
-        <p>Le destinataire de ce message sera informé de votre nom et votre e-mail</p>
 
-        <br />
-        {{ form_row(form.objet) }}
+        {% if quota.atteint %}
+            <div class="alerte">
+                {% if quota.message_non_envoye %}<b>Votre message n'a pas été envoyé.</b><br />{% endif %}
+                Vous avez atteint la limite de {{ quota.plafond }} message{{ quota.plafond > 1 ? 's' }} par jour avec ce formulaire, tous destinataires confondus.
+                Vous pourrez de nouveau envoyer des messages demain.
+            </div>
+        {% endif %}
 
-        {{ form_row(form.message) }}
+        {% if not quota.atteint or quota.message_non_envoye %}
+            {{ form_start(form) }}
 
-        <br />
-        <input type="submit" class="nice" value="&gt; Envoyer mon message" onclick="$.fancybox.close()" />
+            <p>Le destinataire de ce message sera informé de votre nom et votre e-mail</p>
 
-        {{ form_end(form) }}
+            <br />
+            {{ form_row(form.objet) }}
+
+            {{ form_row(form.message) }}
+
+            {% if not quota.atteint %}
+                <br />
+                <input type="submit" class="nice" value="&gt; Envoyer mon message" onclick="$.fancybox.close()" />
+            {% endif %}
+
+            {{ form_end(form) }}
+        {% endif %}
         <hr  />
     </div>
 {% endmacro %}

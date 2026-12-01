@@ -25,6 +25,7 @@ use App\Repository\UserAttrRepository;
 use App\Repository\UserNotificationRepository;
 use App\Repository\UserRepository;
 use App\Security\SecurityConstants;
+use App\Service\QuotaMessagesContact;
 use App\UserRights;
 use App\Utils\NicknameGenerator;
 use Doctrine\ORM\EntityManagerInterface;
@@ -62,6 +63,7 @@ class UserController extends AbstractController
         Request $request,
         EntityManagerInterface $manager,
         Mailer $mailer,
+        QuotaMessagesContact $quotaMessagesContact,
         EvtRepository $eventRepository,
         ArticleRepository $articleRepository,
     ): array {
@@ -70,7 +72,7 @@ class UserController extends AbstractController
         }
 
         $userData = $this->getUserData($user, $request, $manager);
-        $this->handleUserContactForm($user, $request, $mailer, $userData);
+        $userData = $this->handleUserContactForm($user, $request, $mailer, $quotaMessagesContact, $userData);
 
         $userArticles = $articleRepository->findBy(
             [
@@ -145,6 +147,7 @@ class UserController extends AbstractController
         Request $request,
         EvtRepository $eventRepository,
         Mailer $mailer,
+        QuotaMessagesContact $quotaMessagesContact,
         FormationReferentielNiveauPratiqueRepository $referentielNiveauPratiqueRepository,
         FormationReferentielGroupeCompetenceRepository $referentielGroupeCompetenceRepository,
         FormationValidationNiveauPratiqueRepository $formationNiveauRepository,
@@ -158,7 +161,7 @@ class UserController extends AbstractController
         }
 
         $userData = $this->getUserData($user, $request, $manager);
-        $this->handleUserContactForm($user, $request, $mailer, $userData);
+        $userData = $this->handleUserContactForm($user, $request, $mailer, $quotaMessagesContact, $userData);
 
         $userArticles = $manager->getRepository(Article::class)->findBy(
             [
@@ -911,12 +914,17 @@ class UserController extends AbstractController
         User $user,
         Request $request,
         Mailer $mailer,
+        QuotaMessagesContact $quotaMessagesContact,
         array $userData,
-    ): void {
+    ): array {
         $form = $userData['form'];
         $form->handleRequest($request);
+        $expediteur = $this->getUser();
+        $soumis = $expediteur instanceof User && $form->isSubmitted();
+        $messageEnvoye = $soumis && $form->isValid() && $quotaMessagesContact->reserver($expediteur);
+        $messageNonEnvoye = $soumis && !$messageEnvoye;
 
-        if ($this->getUser() && $form->isSubmitted() && $form->isValid()) {
+        if ($messageEnvoye) {
             $data = $request->request->all();
             $formData = $data['user_contact'] ?? [];
 
@@ -951,6 +959,22 @@ class UserController extends AbstractController
 
             $this->addFlash('success', 'Votre message a bien été envoyé.');
         }
+
+        // Un message non envoyé (quota atteint ou saisie invalide) rouvre le formulaire : l'explication est
+        // visible et le texte saisi n'est pas perdu.
+        if ($messageNonEnvoye) {
+            $userData['style'] = '';
+            $userData['reversed_style'] = 'display: none';
+        }
+
+        return [
+            ...$userData,
+            'quota_contact' => [
+                'plafond' => $quotaMessagesContact->plafond(),
+                'atteint' => $expediteur instanceof User && $quotaMessagesContact->estAtteint($expediteur),
+                'message_non_envoye' => $messageNonEnvoye,
+            ],
+        ];
     }
 
     /**
