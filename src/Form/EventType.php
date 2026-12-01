@@ -121,6 +121,7 @@ class EventType extends AbstractType
                         'min' => 10,
                         'max' => 100,
                     ]),
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             ->add('etranger', CheckboxType::class, [
@@ -148,6 +149,7 @@ class EventType extends AbstractType
                     new Length([
                         'max' => 255,
                     ]),
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             ->add('modeTransport', EnumType::class, [
@@ -204,6 +206,7 @@ class EventType extends AbstractType
                         'min' => 3,
                         'max' => 200,
                     ]),
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             // non mappés : une saisie vide planterait le setter non-nullable (cf. Sentry 1E6) ;
@@ -288,6 +291,9 @@ class EventType extends AbstractType
                     'rows' => 5,
                 ],
                 'required' => false,
+                'constraints' => [
+                    $this->eventFormHelper->sansLienWhatsApp(),
+                ],
             ])
             ->add('ngensMax', NumberType::class, [
                 'label' => 'Nombre maximum de personnes sur cette sortie (encadrement compris) <span class="revalidation">*</span>',
@@ -345,6 +351,9 @@ class EventType extends AbstractType
                     'rows' => 5,
                 ],
                 'required' => false,
+                'constraints' => [
+                    $this->eventFormHelper->sansLienWhatsApp(),
+                ],
             ])
             ->add('itineraire', TextareaType::class, [
                 'label' => false,
@@ -353,6 +362,9 @@ class EventType extends AbstractType
                     'class' => 'type2 wide',
                     'rows' => 5,
                     'placeholder' => 'ex: du parking 1540 Aussois à côté des remontées mécaniques du Grand Jeu, prendre NNE jusqu\'à Plan Aval puis suivre refuge de la Fournache 2333m par la Randolière',
+                ],
+                'constraints' => [
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             ->add('details_caches', TextareaType::class, [
@@ -401,6 +413,7 @@ class EventType extends AbstractType
                 ],
                 'constraints' => [
                     new NotBlank(),
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             ->add('autoAccept', CheckboxType::class, [

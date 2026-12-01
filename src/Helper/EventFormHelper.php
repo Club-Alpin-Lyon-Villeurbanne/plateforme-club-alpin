@@ -5,6 +5,7 @@ namespace App\Helper;
 use App\Entity\Commission;
 use App\Entity\Evt;
 use App\Service\ParticipantService;
+use App\Validator\SansLienWhatsApp;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -96,6 +97,7 @@ class EventFormHelper
                     new Length([
                         'max' => 50,
                     ]),
+                    $this->sansLienWhatsApp(),
                 ],
             ])
             ->add('distance', TextType::class, [
@@ -115,6 +117,7 @@ class EventFormHelper
                     new Length([
                         'max' => 50,
                     ]),
+                    $this->sansLienWhatsApp(),
                 ],
             ])
             ->add('denivele', TextType::class, [
@@ -134,10 +137,22 @@ class EventFormHelper
                     new Length([
                         'max' => 50,
                     ]),
+                    $this->sansLienWhatsApp(),
                 ],
             ])
         ;
 
         return $builder;
+    }
+
+    /**
+     * Ces champs sont affichés aux visiteurs non connectés : le lien d'un groupe WhatsApp
+     * va dans les « Détails pratiques », réservés aux adhérents connectés.
+     */
+    public function sansLienWhatsApp(): SansLienWhatsApp
+    {
+        return new SansLienWhatsApp(
+            message: 'Les liens WhatsApp sont interdits ici, car cette partie de la sortie est visible sans connexion. Mettez le lien dans les « Détails pratiques », réservés aux adhérents connectés.',
+        );
     }
 }
