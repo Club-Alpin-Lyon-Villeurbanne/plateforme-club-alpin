@@ -154,7 +154,8 @@
                     {{ form_widget(form.skipNewSortieAlert) }}
                     {{ field_label(form.skipNewSortieAlert) }}
                 </label>
-            </div>
+                {{ form_help(form.skipNewSortieAlert) }}
+            </div><br />
 
             <div>
                 <label for="{{ form.autoAccept.vars.id }}" class="{% if form.autoAccept.vars.data %}up{% else %}down{% endif %}">

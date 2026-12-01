@@ -404,8 +404,12 @@ class EventType extends AbstractType
                 ],
             ])
             ->add('skipNewSortieAlert', CheckboxType::class, [
-                'label' => 'Ne pas envoyer l\'alerte « Nouvelle sortie » aux abonnés (groupe déjà constitué, cycle…)',
+                'label' => 'Ne pas envoyer l\'alerte « Nouvelle sortie » aux abonnés',
                 'required' => false,
+                'help' => 'Groupe déjà constitué, cycle…',
+                'help_attr' => [
+                    'class' => 'mini',
+                ],
             ])
             ->add('autoAccept', CheckboxType::class, [
                 'label' => 'Accepter automatiquement les demandes d\'inscription',
