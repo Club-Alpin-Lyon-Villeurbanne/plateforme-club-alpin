@@ -11,7 +11,6 @@ use App\Repository\CommissionRepository;
 use App\Repository\CommuneRepository;
 use App\Service\HelloAssoService;
 use App\UserRights;
-use App\Validator\SansLienWhatsApp;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -122,7 +121,7 @@ class EventType extends AbstractType
                         'min' => 10,
                         'max' => 100,
                     ]),
-                    $this->sansLienWhatsApp(),
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             ->add('etranger', CheckboxType::class, [
@@ -150,6 +149,7 @@ class EventType extends AbstractType
                     new Length([
                         'max' => 255,
                     ]),
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             ->add('modeTransport', EnumType::class, [
@@ -206,7 +206,7 @@ class EventType extends AbstractType
                         'min' => 3,
                         'max' => 200,
                     ]),
-                    $this->sansLienWhatsApp(),
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             // non mappés : une saisie vide planterait le setter non-nullable (cf. Sentry 1E6) ;
@@ -292,7 +292,7 @@ class EventType extends AbstractType
                 ],
                 'required' => false,
                 'constraints' => [
-                    $this->sansLienWhatsApp(),
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             ->add('ngensMax', NumberType::class, [
@@ -352,7 +352,7 @@ class EventType extends AbstractType
                 ],
                 'required' => false,
                 'constraints' => [
-                    $this->sansLienWhatsApp(),
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             ->add('itineraire', TextareaType::class, [
@@ -364,7 +364,7 @@ class EventType extends AbstractType
                     'placeholder' => 'ex: du parking 1540 Aussois à côté des remontées mécaniques du Grand Jeu, prendre NNE jusqu\'à Plan Aval puis suivre refuge de la Fournache 2333m par la Randolière',
                 ],
                 'constraints' => [
-                    $this->sansLienWhatsApp(),
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             ->add('details_caches', TextareaType::class, [
@@ -413,7 +413,7 @@ class EventType extends AbstractType
                 ],
                 'constraints' => [
                     new NotBlank(),
-                    $this->sansLienWhatsApp(),
+                    $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
             ->add('autoAccept', CheckboxType::class, [
@@ -601,17 +601,6 @@ class EventType extends AbstractType
             'user' => User::class,
             'csrf_protection' => true,
         ]);
-    }
-
-    /**
-     * Ces champs sont affichés aux visiteurs non connectés : le lien d'un groupe WhatsApp
-     * va dans les « Détails pratiques », réservés aux adhérents connectés.
-     */
-    private function sansLienWhatsApp(): SansLienWhatsApp
-    {
-        return new SansLienWhatsApp(
-            message: 'Les liens WhatsApp sont interdits ici, car cette partie de la sortie est visible sans connexion. Mettez le lien dans les « Détails pratiques », réservés aux adhérents connectés.',
-        );
     }
 
     protected function getStuffList(): array

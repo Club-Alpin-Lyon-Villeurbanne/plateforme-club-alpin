@@ -143,9 +143,13 @@ class EventTypeTest extends WebTestCase
             'tarifDetail' => $lien,
             'matos' => $lien,
             'itineraire' => $lien,
+            'place' => $lien,
+            'difficulte' => $lien,
+            'distance' => $lien,
+            'denivele' => $lien,
         ], false);
 
-        foreach (['titre', 'rdv', 'tarifDetail', 'matos', 'itineraire'] as $champ) {
+        foreach (['titre', 'rdv', 'tarifDetail', 'matos', 'itineraire', 'place', 'difficulte', 'distance', 'denivele'] as $champ) {
             self::assertStringContainsString('liens WhatsApp sont interdits', (string) $form->get($champ)->getErrors(), $champ);
         }
     }
