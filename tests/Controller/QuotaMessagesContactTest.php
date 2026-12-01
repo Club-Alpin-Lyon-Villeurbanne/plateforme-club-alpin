@@ -32,7 +32,7 @@ class QuotaMessagesContactTest extends WebTestCase
         $this->assertSelectorTextContains('.alerte', 'Votre message n\'a pas été envoyé.');
         $this->assertSelectorTextContains('.alerte', self::LIMITE_ATTEINTE);
         // le formulaire reste ouvert, avec le texte saisi, sans bouton d'envoi
-        $this->assertStringNotContainsString('display: none', (string) $this->client->getCrawler()->filter('#trigger-userinfo')->first()->attr('style'));
+        $this->assertFormulaireOuvert();
         $this->assertSame('Un message assez long', $this->client->getCrawler()->filter('#user_contact_message')->text());
         $this->assertSelectorNotExists('input[value="> Envoyer mon message"]');
     }
@@ -92,11 +92,43 @@ class QuotaMessagesContactTest extends WebTestCase
         foreach (range(1, 6) as $_) {
             $this->envoyer($destinataire, message: 'court');
             $this->assertCount(0, $this->getMailerMessages());
+            $this->assertFormulaireOuvert();
+            $this->assertSelectorNotExists('.alerte');
         }
 
         $this->envoyer($destinataire);
 
         $this->assertCount(1, $this->getMailerMessages());
+    }
+
+    /**
+     * Formulaire resté ouvert pendant que le quota s'épuise ailleurs, puis soumis avec une erreur.
+     */
+    public function testUnMessageInvalideApresLeQuotaGardeLeTexteEtLesErreurs(): void
+    {
+        $this->signin($this->signup());
+        $destinataire = $this->signup();
+        $this->epuiserLeQuota($destinataire);
+
+        $this->envoyer($destinataire, message: 'court');
+
+        $this->assertCount(0, $this->getMailerMessages());
+        $this->assertSelectorTextContains('.alerte', 'Votre message n\'a pas été envoyé.');
+        $this->assertSelectorTextContains('.alerte', self::LIMITE_ATTEINTE);
+        $this->assertFormulaireOuvert();
+        $this->assertSame('court', $this->client->getCrawler()->filter('#user_contact_message')->text());
+        $this->assertSelectorTextContains('#trigger-userinfo', 'au minimum 10 caractères');
+        $this->assertSelectorNotExists('input[value="> Envoyer mon message"]');
+    }
+
+    public function testLeDernierMessageEnvoyeNeRouvrePasLeFormulaire(): void
+    {
+        $this->signin($this->signup());
+        $this->epuiserLeQuota($this->signup());
+
+        $this->assertSelectorTextContains('.alerte', self::LIMITE_ATTEINTE);
+        $this->assertSelectorTextNotContains('.alerte', 'n\'a pas été envoyé');
+        $this->assertSelectorNotExists('form[name="user_contact"]');
     }
 
     /**
@@ -117,6 +149,36 @@ class QuotaMessagesContactTest extends WebTestCase
         // 22h01 le 10 juillet en UTC
         $this->mockTime(new \DateTimeImmutable('2026-07-11 00:01', new \DateTimeZone('Europe/Paris')));
         $this->epuiserLeQuota($destinataire);
+        $this->envoyer($destinataire);
+        $this->assertCount(0, $this->getMailerMessages());
+    }
+
+    /**
+     * Une requête calculée pour la veille peut s'exécuter après le premier envoi du nouveau jour.
+     */
+    public function testUneRequeteEnRetardDeLaVeilleNeRemetPasLeCompteurAZero(): void
+    {
+        $this->signin($this->signup());
+        $destinataire = $this->signup();
+        $veille = new \DateTimeImmutable('2026-07-10 23:59:59', new \DateTimeZone('Europe/Paris'));
+        $lendemain = new \DateTimeImmutable('2026-07-11 00:00:01', new \DateTimeZone('Europe/Paris'));
+
+        $this->mockTime($lendemain);
+        foreach (range(1, 4) as $numero) {
+            $this->envoyer($destinataire);
+            $this->assertCount(1, $this->getMailerMessages(), "message n° $numero");
+        }
+
+        // comptée sur le nouveau jour, dont elle prend la dernière place
+        $this->mockTime($veille);
+        $this->envoyer($destinataire);
+        $this->assertCount(1, $this->getMailerMessages());
+
+        $this->envoyer($destinataire);
+        $this->assertCount(0, $this->getMailerMessages());
+        $this->assertSelectorTextContains('.alerte', self::LIMITE_ATTEINTE);
+
+        $this->mockTime($lendemain);
         $this->envoyer($destinataire);
         $this->assertCount(0, $this->getMailerMessages());
     }
@@ -157,6 +219,12 @@ class QuotaMessagesContactTest extends WebTestCase
 
         $this->assertResponseStatusCodeSame(302);
         $this->assertCount(1, $this->getMailerMessages());
+    }
+
+    private function assertFormulaireOuvert(): void
+    {
+        $style = (string) $this->client->getCrawler()->filter('#trigger-userinfo')->first()->attr('style');
+        $this->assertStringNotContainsString('display: none', $style);
     }
 
     private function epuiserLeQuota(User $destinataire): void

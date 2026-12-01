@@ -920,10 +920,11 @@ class UserController extends AbstractController
         $form = $userData['form'];
         $form->handleRequest($request);
         $expediteur = $this->getUser();
-        $messageAEnvoyer = $expediteur instanceof User && $form->isSubmitted() && $form->isValid();
-        $messageRefuse = $messageAEnvoyer && !$quotaMessagesContact->reserver($expediteur);
+        $soumis = $expediteur instanceof User && $form->isSubmitted();
+        $messageEnvoye = $soumis && $form->isValid() && $quotaMessagesContact->reserver($expediteur);
+        $messageNonEnvoye = $soumis && !$messageEnvoye;
 
-        if ($messageAEnvoyer && !$messageRefuse) {
+        if ($messageEnvoye) {
             $data = $request->request->all();
             $formData = $data['user_contact'] ?? [];
 
@@ -959,8 +960,9 @@ class UserController extends AbstractController
             $this->addFlash('success', 'Votre message a bien été envoyé.');
         }
 
-        // Un message refusé rouvre le formulaire : l'explication est visible et le texte saisi n'est pas perdu.
-        if ($messageRefuse) {
+        // Un message non envoyé (quota atteint ou saisie invalide) rouvre le formulaire : l'explication est
+        // visible et le texte saisi n'est pas perdu.
+        if ($messageNonEnvoye) {
             $userData['style'] = '';
             $userData['reversed_style'] = 'display: none';
         }
@@ -970,7 +972,7 @@ class UserController extends AbstractController
             'quota_contact' => [
                 'plafond' => $quotaMessagesContact->plafond(),
                 'atteint' => $expediteur instanceof User && $quotaMessagesContact->estAtteint($expediteur),
-                'message_refuse' => $messageRefuse,
+                'message_non_envoye' => $messageNonEnvoye,
             ],
         ];
     }
