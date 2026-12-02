@@ -84,6 +84,8 @@ git push --force-with-lease=production:"$PROD" origin "$CIBLE":refs/heads/produc
 
 Si le diff n'est pas vide, ne pas forcer : s'arrêter et en parler entre mainteneurs. C'est le cas, par exemple, si une hotfix a été fusionnée dans `production`.
 
+Avant le push, noter aussi le commit affiché dans le pied de page de clubalpinlyon.fr (« Version du site ») : s'il ne correspond pas à `$PROD`, une hotfix est active (voir [Hotfix urgent](#hotfix-urgent)) et devra être redéployée après le réalignement.
+
 Le diff et le `--force-with-lease` portent sur le même SHA de `production` : si quelqu'un la modifie entre-temps, le push est refusé. Le push relance le déploiement de Lyon sans changer le code, sauf si une hotfix est active : il la retire. Attendre alors la fin de ce déploiement, puis redéployer la hotfix depuis sa branche et vérifier son commit dans le pied de page. Les deux déploiements ne s'annulent pas l'un l'autre : lancés en même temps, le dernier à finir l'emporte.
 
 Ceux qui ont une branche `production` locale la recalent ensuite :
