@@ -7,10 +7,10 @@ framework:
                 allow_elements:
                     a: ['href', 'title', 'target', 'rel']
                     p: ['style']
-                    # Mise en forme CKEditor (taille, police, couleurs) : styles filtrés par InlineStyleSanitizer
-                    span: ['style']
+                    # Mise en forme CKEditor (taille, police, couleurs, soulignement) : styles filtrés par InlineStyleSanitizer
+                    span: ['style', 'id', 'lang', 'dir', 'title']
                     # Surlignage CKEditor : classes filtrées par HighlightClassSanitizer
-                    mark: ['class']
+                    mark: ['class', 'id', 'lang', 'dir', 'title']
                     h1: ['id']
                     h2: ['id']
                     h3: ['id']

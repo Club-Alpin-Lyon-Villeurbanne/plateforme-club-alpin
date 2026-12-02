@@ -296,6 +296,22 @@ HTML;
                 '<p><mark class="marker-yellow">Surligné</mark> et <mark class="pen-red">stylo</mark></p>',
                 '<p><mark class="marker-yellow">Surligné</mark> et <mark class="pen-red">stylo</mark></p>',
             ],
+            'soulignement' => [
+                '<p><span style="text-decoration:underline;">Souligné</span></p>',
+                '<p><span style="text-decoration:underline;">Souligné</span></p>',
+            ],
+            'taille par mot-clé' => [
+                '<p><span style="font-size:xx-large;">Très grand</span></p>',
+                '<p><span style="font-size:xx-large;">Très grand</span></p>',
+            ],
+            'taille décimale, sans zéro initial et unité en majuscules' => [
+                '<p><span style="font-size:13.3333px;">A</span><span style="font-size:.9em;">B</span><span style="font-size:1.125REM;">C</span></p>',
+                '<p><span style="font-size:13.3333px;">A</span><span style="font-size:.9em;">B</span><span style="font-size:1.125REM;">C</span></p>',
+            ],
+            'attributs sûrs conservés sur span et mark' => [
+                '<p><span id="ancre" lang="en" dir="ltr" title="x">Ancre</span><mark class="marker-green" id="m" lang="en" title="y">Surligné</mark></p>',
+                '<p><span id="ancre" lang="en" dir="ltr" title="x">Ancre</span><mark class="marker-green" id="m" lang="en" title="y">Surligné</mark></p>',
+            ],
             'titres et gras inchangés' => [
                 '<h2>Titre</h2><p><strong>Gras</strong><br />Ligne</p>',
                 '<h2>Titre</h2><p><strong>Gras</strong><br />Ligne</p>',
@@ -336,6 +352,18 @@ HTML;
                 '<span style="color:var(--x);font-size:99999px;">Texte</span>',
                 '<span>Texte</span>',
             ],
+            'taille démesurée en rem' => [
+                '<span style="font-size:999rem;">Texte</span>',
+                '<span>Texte</span>',
+            ],
+            'taille nulle' => [
+                '<span style="font-size:0px;">Texte</span>',
+                '<span>Texte</span>',
+            ],
+            'décoration de texte non autorisée' => [
+                '<span style="text-decoration:blink;">Texte</span>',
+                '<span>Texte</span>',
+            ],
             'classe de surlignage inconnue' => [
                 '<mark class="marker-yellow hidden admin-only">Texte</mark>',
                 '<mark class="marker-yellow">Texte</mark>',
@@ -349,6 +377,17 @@ HTML;
                 '<span style="color:red;">Texte</span>',
             ],
         ];
+    }
+
+    public function testColorPatternRunsInLinearTime(): void
+    {
+        $input = '<span style="color:rgb(' . str_repeat(' ', 490000) . 'x;">Texte</span>';
+
+        $start = microtime(true);
+        $result = $this->sanitizer->sanitize($input);
+
+        $this->assertLessThan(1.0, microtime(true) - $start);
+        $this->assertStringNotContainsString('style=', $result);
     }
 
     public function testBlocksHttpImages(): void
