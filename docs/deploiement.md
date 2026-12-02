@@ -43,24 +43,41 @@
 
 ## Procédure de déploiement en production
 
+La branche `production` est protégée par le ruleset `production-protection` : PR obligatoire avec une approbation, CI verte (PHPUnit, PHP CS Fixer, PHPStan, GitGuardian), historique linéaire, pas de force push. Seuls les admins inscrits dans la liste de contournement du ruleset peuvent mettre la branche à jour.
+
+1. Valider sur staging : le pied de page de clubalpinlyon.top (« Version du site ») affiche le dernier commit de `main`, et Sentry staging ne montre pas d'erreur nouvelle.
+2. Ouvrir une PR « Push to prod » : `main` vers `production`, avec le contenu livré et les vérifications à faire après le déploiement.
+3. La faire approuver par un autre mainteneur (l'auteur ne peut pas approuver sa propre PR).
+4. Un admin la fusionne **en fast-forward, depuis son terminal** :
+
+   ```bash
+   git checkout production
+   git pull
+   git merge --ff-only <sha du dernier commit de la PR>
+   git push
+   ```
+
+   Viser un SHA précis plutôt que `main` garantit de livrer exactement ce qui a été relu, même si `main` bouge entre-temps ou si la branche `main` locale est en retard. GitHub marque la PR comme fusionnée quand son dernier commit arrive sur `production`, et le push déclenche le déploiement de Lyon.
+5. Déclencher à la main les workflows des autres clubs.
+
+> ⚠️ **Ne pas fusionner une PR « Push to prod » avec le bouton de GitHub.** Le dépôt n'autorise que le squash dans l'interface : le bouton crée sur `production` un commit qui n'existe pas dans `main`. `production` n'est alors plus un ancêtre de `main`, le `--ff-only` suivant échoue et les PR « Push to prod » suivantes réaffichent tout ce qui a déjà été livré. « Rebase and merge » ne conviendrait pas davantage : GitHub recrée les commits avec de nouveaux SHA.
+
+### Réaligner `production` après un squash
+
+Si `git merge-base --is-ancestor origin/production origin/main` échoue, `production` a divergé. Un admin la fait pointer sur le commit de `main` qui a le même contenu, c'est-à-dire le dernier commit de la PR squashée (`gh pr view <numéro> --json headRefOid`) :
+
 ```bash
-git checkout production
-git pull
-git merge --ff-only main
-git push
+git fetch origin
+git diff --stat origin/production <sha du dernier commit de la PR>   # doit être vide
+git push --force-with-lease=production:<sha actuel de production> origin <sha du dernier commit de la PR>:refs/heads/production
 ```
 
-Le `--ff-only` garantit un historique linéaire et échoue si `production` a divergé de `main`.
+Le `--force-with-lease` refuse le push si quelqu'un a modifié `production` entre-temps. Le push relance le déploiement de Lyon sans changer le code. Ceux qui ont une branche `production` locale la recalent avec `git reset --hard origin/production`.
 
 ### Hotfix urgent
 
 1. Créer une branche `hotfix-prod-*` depuis `production`
 2. Déclencher manuellement le workflow du club concerné
-
-### Bonnes pratiques
-
-- **Protéger la branche `production`** : Activer la protection dans GitHub Settings pour éviter les pushs directs non autorisés
-- Toujours valider sur staging avant de déployer en production
 
 ## Changer de version de PHP
 
