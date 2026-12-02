@@ -1,4 +1,18 @@
+{#
+    Lien vers la charte éthique du club : adresse saisie dans Admin > Contenus (code « charte-ethique-url »).
+    Sans adresse valide, le texte s'affiche sans lien.
+#}
+{% macro charte_ethique() %}
+    {%- set url_charte = db_content('charte-ethique-url')|default('')|trim -%}
+    {%- if url_charte starts with 'https://' or url_charte starts with 'http://' or url_charte starts with '/' -%}
+        <a href="{{ url_charte }}" target="_blank" rel="noopener">la charte éthique du club</a>
+    {%- else -%}
+        la charte éthique du club
+    {%- endif -%}
+{% endmacro %}
+
 {% macro contact_form(form, style, quota) %}
+    {% import _self as contact_macro %}
     <div id="trigger-userinfo" style="{{ style }}">
         <hr  />
         <h2>Formulaire de contact</h2>
@@ -12,14 +26,37 @@
         {% endif %}
 
         {% if not quota.atteint or quota.message_non_envoye %}
+            <div class="info regles-contact">
+                <b>Avant d'écrire</b>
+                <p>Les encadrants et responsables du club sont <b>bénévoles</b> : ils donnent leur temps pour que tu puisses pratiquer.</p>
+                <ul>
+                    <li>Reste courtois, même en cas de désaccord.</li>
+                    <li>Leurs décisions d'inscription, d'annulation ou de niveau reposent sur des critères de sécurité : respecte-les.</li>
+                    <li>Un seul message suffit : évite les relances insistantes.</li>
+                    <li>Ce formulaire est réservé à la vie du club : sorties, covoiturage, matériel, formations.</li>
+                </ul>
+                {% if form.id_event.vars.value %}
+                    <p>Tu écris à propos d'une sortie : pour une question d'inscription, vérifie d'abord les informations de la fiche sortie.</p>
+                {% endif %}
+                <p>Pour en savoir plus, consulte {{ contact_macro.charte_ethique() }}.</p>
+            </div>
+
             {{ form_start(form) }}
 
-            <p>Le destinataire de ce message sera informé de votre nom et votre e-mail</p>
+            <p>Le destinataire de ce message verra ton nom et ton e-mail, pour pouvoir te répondre. Son adresse e-mail ne t'est pas communiquée.</p>
 
             <br />
             {{ form_row(form.objet) }}
 
             {{ form_row(form.message) }}
+
+            {{ form_errors(form.engagement) }}
+            <p class="engagement-contact">
+                {{ form_widget(form.engagement) }}
+                <label for="{{ form.engagement.vars.id }}">
+                    Je m'engage à respecter {{ contact_macro.charte_ethique() }}. Mon message concerne les activités du club et ne contient aucun propos irrespectueux, politique, religieux, commercial ou à caractère sexuel.
+                </label>
+            </p>
 
             {% if not quota.atteint %}
                 <br />

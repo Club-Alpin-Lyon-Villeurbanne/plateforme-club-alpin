@@ -244,6 +244,7 @@ class QuotaMessagesContactTest extends WebTestCase
             'user_contact' => [
                 'objet' => 'Covoiturage',
                 'message' => $message,
+                'engagement' => '1',
                 '_token' => $this->generateCsrfToken($this->client, 'user_contact'),
             ],
         ]);

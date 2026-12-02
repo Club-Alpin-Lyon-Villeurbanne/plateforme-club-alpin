@@ -3,11 +3,13 @@
 namespace App\Form;
 
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\IsTrue;
 use Symfony\Component\Validator\Constraints\Length;
 
 class UserContactType extends AbstractType
@@ -42,6 +44,18 @@ class UserContactType extends AbstractType
                 'constraints' => [
                     new Length([
                         'min' => 10,
+                    ]),
+                ],
+            ])
+            // Engagement à respecter la charte éthique du club, vérifié côté serveur : le libellé, qui contient
+            // le lien vers la charte, est affiché par templates/macros/contact-form.html.twig.
+            ->add('engagement', CheckboxType::class, [
+                'label' => false,
+                'required' => true,
+                'mapped' => false,
+                'constraints' => [
+                    new IsTrue([
+                        'message' => 'Coche la case pour t\'engager à respecter la charte éthique du club.',
                     ]),
                 ],
             ])
