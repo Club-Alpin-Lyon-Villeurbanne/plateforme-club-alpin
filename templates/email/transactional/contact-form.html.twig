@@ -4,9 +4,7 @@
     {% if commission %}[{{ commission }}]{% endif %}[Message] {{ contact_shortname }} : {{ contact_objet }}
 {%- endblock %}
 
-{# Destinataire des signalements d'abus : texte saisi dans Admin > Contenus (code « contact-signalement-abus »). #}
 {% block inner_html %}
-    {% set contact_abus = db_content('contact-signalement-abus')|default('')|trim ?: 'la présidence du club' %}
     <p>
         Un adhérent t'a contacté via le site :
     </p>
@@ -30,13 +28,12 @@
     {% endif %}
     <hr />
     <p style="font-size:12px; color:#666666;">
-        Ce message t'a été envoyé via le site du club. Ton adresse e-mail n'a pas été communiquée à l'expéditeur, sauf si tu lui réponds.
-        Si ce message ne respecte pas la charte éthique du club (manque de respect, insistance, contenu politique, religieux, commercial ou à caractère sexuel), tu peux le signaler en le transférant à ce contact : {{ contact_abus }}.
+        Ton adresse e-mail n'a pas été communiquée à l'expéditeur, sauf si tu lui réponds.
+        Si ce message ne respecte pas la charte éthique du club, tu peux le signaler en le transférant à la présidence du club.
     </p>
 {% endblock %}
 
 {% block inner_txt %}
-{% set contact_abus = db_content('contact-signalement-abus')|default('')|trim ?: 'la présidence du club' %}
 Un adhérent t'a contacté via le site :
 
 Nom : {{ contact_name }} ({{ contact_url }})
@@ -52,6 +49,6 @@ Message : {{ message }}
 {% endif %}
 
 ---
-Ce message t'a été envoyé via le site du club. Ton adresse e-mail n'a pas été communiquée à l'expéditeur, sauf si tu lui réponds.
-Si ce message ne respecte pas la charte éthique du club (manque de respect, insistance, contenu politique, religieux, commercial ou à caractère sexuel), tu peux le signaler en le transférant à ce contact : {{ contact_abus }}.
+Ton adresse e-mail n'a pas été communiquée à l'expéditeur, sauf si tu lui réponds.
+Si ce message ne respecte pas la charte éthique du club, tu peux le signaler en le transférant à la présidence du club.
 {% endblock %}

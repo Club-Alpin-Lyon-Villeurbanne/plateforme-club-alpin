@@ -26,20 +26,12 @@
         {% endif %}
 
         {% if not quota.atteint or quota.message_non_envoye %}
-            <div class="info regles-contact">
-                <b>Avant d'écrire</b>
-                <p>Les encadrants et responsables du club sont <b>bénévoles</b> : ils donnent leur temps pour que tu puisses pratiquer.</p>
-                <ul>
-                    <li>Reste courtois, même en cas de désaccord.</li>
-                    <li>Leurs décisions d'inscription, d'annulation ou de niveau reposent sur des critères de sécurité : respecte-les.</li>
-                    <li>Un seul message suffit : évite les relances insistantes.</li>
-                    <li>Ce formulaire est réservé à la vie du club : sorties, covoiturage, matériel, formations.</li>
-                </ul>
-                {% if form.id_event.vars.value %}
-                    <p>Tu écris à propos d'une sortie : pour une question d'inscription, vérifie d'abord les informations de la fiche sortie.</p>
-                {% endif %}
-                <p>Pour en savoir plus, consulte {{ contact_macro.charte_ethique() }}.</p>
-            </div>
+            {#
+                Encart propre à chaque club, modifiable par le gestionnaire de contenu (bouton « Modifier ») :
+                un texte pour les messages envoyés depuis une fiche sortie, un autre pour les autres cas (profil).
+                Vide par défaut : rien ne s'affiche pour les adhérents.
+            #}
+            {{ easy_include(form.id_event.vars.value ? 'contact-intro-sortie' : 'contact-intro-profil', '') }}
 
             {{ form_start(form) }}
 

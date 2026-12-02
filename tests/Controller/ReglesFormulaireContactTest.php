@@ -2,29 +2,32 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\ContentHtml;
 use App\Entity\ContentInline;
 use App\Entity\User;
+use App\Entity\UserAttr;
 use App\Tests\WebTestCase;
 use Symfony\Component\Mime\Email;
 
 /**
- * Formulaire « Contacter » : rappel des règles, engagement à respecter la charte éthique et pied du mail reçu.
- * Le lien vers la charte et le destinataire des signalements se règlent dans Admin > Contenus.
+ * Formulaire « Contacter » : encart rédigé par le club, engagement à respecter la charte éthique et pied du mail reçu.
+ * L'adresse de la charte se règle dans Admin > Contenus ; les encarts sont des blocs de contenu éditables.
  */
 class ReglesFormulaireContactTest extends WebTestCase
 {
-    public function testLeFormulaireRappelleLesReglesEtDemandeLEngagement(): void
+    public function testLeFormulaireDemandeLEngagementSansEncartParDefaut(): void
     {
         $this->signin($this->signup());
 
         $this->client->request('GET', sprintf('/fiche-profil/%d', $this->signup()->getId()));
 
-        $this->assertSelectorTextContains('.regles-contact', 'bénévoles');
         $this->assertSelectorExists('input[type="checkbox"]#user_contact_engagement[required]');
         $this->assertSelectorTextContains('.engagement-contact', 'Je m\'engage à respecter la charte éthique du club');
         // Sans adresse renseignée, la charte est citée sans lien
-        $this->assertSelectorNotExists('.regles-contact a');
         $this->assertSelectorNotExists('.engagement-contact a');
+        // Encart vide tant que le club ne l'a pas rédigé
+        $encart = $this->client->getCrawler()->filter('#contact-intro-profil')->text();
+        $this->assertSame('', trim(str_replace("\u{a0}", ' ', $encart)));
     }
 
     public function testLaCharteEstUnLienQuandSonAdresseEstRenseignee(): void
@@ -34,7 +37,6 @@ class ReglesFormulaireContactTest extends WebTestCase
 
         $this->client->request('GET', sprintf('/fiche-profil/%d', $this->signup()->getId()));
 
-        $this->assertSelectorExists('.regles-contact a[href="https://exemple.org/charte-ethique.pdf"]');
         $this->assertSelectorExists('.engagement-contact a[href="https://exemple.org/charte-ethique.pdf"]');
     }
 
@@ -45,21 +47,30 @@ class ReglesFormulaireContactTest extends WebTestCase
 
         $this->client->request('GET', sprintf('/fiche-profil/%d', $this->signup()->getId()));
 
-        $this->assertSelectorNotExists('.regles-contact a');
-        $this->assertSelectorTextContains('.regles-contact', 'la charte éthique du club');
+        $this->assertSelectorNotExists('.engagement-contact a');
+        $this->assertSelectorTextContains('.engagement-contact', 'la charte éthique du club');
     }
 
-    public function testDepuisUneSortieLeFormulaireRenvoieALaFicheSortie(): void
+    public function testLEncartDependDeLOrigineDuMessage(): void
     {
+        $this->rediger('contact-intro-profil', '<p>Encart profil</p>');
+        $this->rediger('contact-intro-sortie', '<p>Encart sortie</p>');
         $encadrant = $this->signup();
         $event = $this->createEvent($encadrant);
-        $this->signin($this->signup());
+        // la fiche complète n'est accessible qu'avec des droits étendus
+        $expediteur = $this->signup();
+        $this->addAttribute($expediteur, UserAttr::PRESIDENT);
+        $this->signin($expediteur);
+
+        foreach (['/fiche-profil/%d', '/user-full/%d.html'] as $url) {
+            $this->client->request('GET', sprintf($url, $encadrant->getId()));
+            $this->assertSelectorTextContains('#contact-intro-profil', 'Encart profil', $url);
+            $this->assertSelectorNotExists('#contact-intro-sortie');
+        }
 
         $this->client->request('GET', sprintf('/fiche-profil/%d?id_event=%d', $encadrant->getId(), $event->getId()));
-        $this->assertSelectorTextContains('.regles-contact', 'vérifie d\'abord les informations de la fiche sortie');
-
-        $this->client->request('GET', sprintf('/fiche-profil/%d', $encadrant->getId()));
-        $this->assertSelectorTextNotContains('.regles-contact', 'fiche sortie');
+        $this->assertSelectorTextContains('#contact-intro-sortie', 'Encart sortie');
+        $this->assertSelectorNotExists('#contact-intro-profil');
     }
 
     public function testSansEngagementLeMessageNEstPasEnvoye(): void
@@ -81,7 +92,7 @@ class ReglesFormulaireContactTest extends WebTestCase
         }
     }
 
-    public function testLeMailRecuIndiqueAQuiSignalerUnAbus(): void
+    public function testLeMailRecuIndiqueCommentSignalerUnAbus(): void
     {
         $this->signin($this->signup());
 
@@ -89,37 +100,13 @@ class ReglesFormulaireContactTest extends WebTestCase
 
         $mail = $this->seulMail();
         foreach ([$mail->getHtmlBody(), $mail->getTextBody()] as $corps) {
-            $corps = html_entity_decode((string) $corps, \ENT_QUOTES);
-            $this->assertStringContainsString('ne respecte pas la charte éthique du club', $corps);
-            $this->assertStringContainsString('tu peux le signaler en le transférant à ce contact : la présidence du club.', $corps);
+            $corps = (string) preg_replace('/\s+/', ' ', html_entity_decode((string) $corps, \ENT_QUOTES));
+            $this->assertStringContainsString(
+                'Ton adresse e-mail n\'a pas été communiquée à l\'expéditeur, sauf si tu lui réponds. '
+                . 'Si ce message ne respecte pas la charte éthique du club, tu peux le signaler en le transférant à la présidence du club.',
+                $corps,
+            );
         }
-    }
-
-    public function testLeDestinataireDesSignalementsSeRegleDansLesContenus(): void
-    {
-        $this->modifierContenu('contact-signalement-abus', 'la commission éthique (ethique@exemple.org)');
-        $this->signin($this->signup());
-
-        $this->envoyer($this->signup());
-
-        $mail = $this->seulMail();
-        $this->assertStringContainsString(
-            'tu peux le signaler en le transférant à ce contact : la commission éthique (ethique@exemple.org).',
-            html_entity_decode((string) $mail->getTextBody(), \ENT_QUOTES),
-        );
-    }
-
-    public function testUnDestinataireDesSignalementsVideRevientALaPresidence(): void
-    {
-        $this->modifierContenu('contact-signalement-abus', '  ');
-        $this->signin($this->signup());
-
-        $this->envoyer($this->signup());
-
-        $this->assertStringContainsString(
-            'tu peux le signaler en le transférant à ce contact : la présidence du club.',
-            html_entity_decode((string) $this->seulMail()->getTextBody(), \ENT_QUOTES),
-        );
     }
 
     private function modifierContenu(string $code, string $contenu): void
@@ -128,6 +115,20 @@ class ReglesFormulaireContactTest extends WebTestCase
         $contenuInline = $em->getRepository(ContentInline::class)->findOneBy(['code' => $code]);
         $this->assertInstanceOf(ContentInline::class, $contenuInline, "contenu « $code » créé par la migration");
         $contenuInline->setContenu($contenu);
+        $em->flush();
+    }
+
+    private function rediger(string $code, string $html): void
+    {
+        $em = $this->getContainer()->get('doctrine')->getManager();
+        $em->persist((new ContentHtml())
+            ->setCode($code)
+            ->setLang('fr')
+            ->setContenu($html)
+            ->setDate((string) time())
+            ->setLinkedtopage('')
+            ->setCurrent(true)
+            ->setVis(true));
         $em->flush();
     }
 
