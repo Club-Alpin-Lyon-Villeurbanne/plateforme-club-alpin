@@ -50,7 +50,7 @@ Dans les commandes ci-dessous, `origin` désigne le dépôt du club. Dans un clo
 1. Valider sur staging : le pied de page de clubalpinlyon.top (« Version du site ») affiche le dernier commit de `main`, et Sentry staging ne montre pas d'erreur nouvelle.
 2. Ouvrir une PR « Push to prod » : `main` vers `production`, avec le contenu livré et les vérifications à faire après le déploiement.
 3. La faire approuver par un autre mainteneur (l'auteur ne peut pas approuver sa propre PR).
-4. Un admin la fusionne **en fast-forward, depuis son terminal**, sur le SHA approuvé. Avant, il vérifie dans la PR que l'approbation et la CI portent bien sur ce commit. Si `main` a avancé après l'approbation, GitHub l'a annulée : la faire renouveler. Pousser l'ancien SHA approuvé reste possible, car c'est toujours un fast-forward, mais la PR n'est alors pas marquée comme fusionnée : elle reste ouverte avec les commits suivants.
+4. Un admin la fusionne **en fast-forward, depuis son terminal**, sur le SHA approuvé. Avant, il vérifie dans la PR que l'approbation et la CI portent bien sur ce commit, et que ce commit contient la correction de toute hotfix active (sa PR vers `main` a été fusionnée avant lui, voir [Hotfix urgent](#hotfix-urgent)). Si `main` a avancé après l'approbation, GitHub l'a annulée : la faire renouveler. Pousser l'ancien SHA approuvé reste possible, car c'est toujours un fast-forward, mais la PR n'est alors pas marquée comme fusionnée : elle reste ouverte avec les commits suivants.
 
    ```bash
    git fetch origin
@@ -84,7 +84,7 @@ git push --force-with-lease=production:"$PROD" origin "$CIBLE":refs/heads/produc
 
 Si le diff n'est pas vide, ne pas forcer : s'arrêter et en parler entre mainteneurs. C'est le cas, par exemple, si une hotfix a été fusionnée dans `production`.
 
-Le diff et le `--force-with-lease` portent sur le même SHA de `production` : si quelqu'un la modifie entre-temps, le push est refusé. Le push relance le déploiement de Lyon sans changer le code.
+Le diff et le `--force-with-lease` portent sur le même SHA de `production` : si quelqu'un la modifie entre-temps, le push est refusé. Le push relance le déploiement de Lyon sans changer le code, sauf si une hotfix est active : il la retire, il faut alors la redéployer juste après depuis sa branche.
 
 Ceux qui ont une branche `production` locale la recalent ensuite :
 
@@ -97,7 +97,9 @@ git branch -f production origin/production
 
 ### Hotfix urgent
 
-1. Créer une branche `hotfix-prod-*` depuis `production`, corriger et tester.
+Une hotfix est **active** tant qu'elle tourne en production sans être arrivée sur `production` par une « Push to prod ». Le pied de page du site du club (« Version du site ») affiche alors un commit qui n'est pas celui de `production`. Tout déploiement qui ne contient pas sa correction la retire : une autre hotfix, une « Push to prod » ou un réalignement.
+
+1. Créer une branche `hotfix-prod-*` depuis `production`, corriger et tester. Si une hotfix est déjà active, partir de sa branche plutôt que de `production`, et tester les deux corrections ensemble.
 2. Déployer depuis cette branche en déclenchant à la main le workflow du club concerné (l'environnement GitHub `production` n'accepte que les branches `production` et `hotfix-prod-*`).
 3. Fusionner la correction dans `main` par une PR normale (le squash convient), sans attendre : une « Push to prod » faite avant la retirerait de la production.
 4. Ne jamais fusionner la branche de hotfix dans `production` : la correction y arrive avec la « Push to prod » suivante, en fast-forward. Une fusion par le bouton créerait sur `production` un commit absent de `main`, et `production` divergerait comme après un squash.
