@@ -43,24 +43,68 @@
 
 ## Procédure de déploiement en production
 
+La branche `production` est protégée par le ruleset `production-protection` : PR obligatoire avec une approbation, CI verte (PHPUnit, PHP CS Fixer, PHPStan, GitGuardian), historique linéaire, pas de force push. Seuls les admins inscrits dans la liste de contournement du ruleset peuvent mettre la branche à jour.
+
+Dans les commandes ci-dessous, `origin` désigne le dépôt du club. Dans un clone fait depuis un fork (voir le [guide de contribution](contribution.md)), remplacer `origin` par `upstream`.
+
+1. Valider sur staging : le pied de page de clubalpinlyon.top (« Version du site ») affiche le dernier commit de `main`, et Sentry staging ne montre pas d'erreur nouvelle.
+2. Ouvrir une PR « Push to prod » : `main` vers `production`, avec le contenu livré et les vérifications à faire après le déploiement.
+3. La faire approuver par un autre mainteneur (l'auteur ne peut pas approuver sa propre PR).
+4. Un admin la fusionne **en fast-forward, depuis son terminal**, sur le SHA approuvé. Avant, il vérifie dans la PR que l'approbation et la CI portent bien sur ce commit, et que ce commit contient la correction de toute hotfix active (sa PR vers `main` a été fusionnée avant lui, voir [Hotfix urgent](#hotfix-urgent)). Si `main` a avancé après l'approbation, GitHub l'a annulée : la faire renouveler. Pousser l'ancien SHA approuvé reste possible, car c'est toujours un fast-forward, mais la PR n'est alors pas marquée comme fusionnée : elle reste ouverte avec les commits suivants.
+
+   ```bash
+   git fetch origin
+   git push origin <sha approuvé>:refs/heads/production
+   ```
+
+   Sans `--force`, Git refuse ce push s'il ne s'agit pas d'un fast-forward. Viser un SHA précis plutôt que `main` garantit de livrer exactement ce qui a été relu. GitHub marque la PR comme fusionnée quand son dernier commit arrive sur `production`, et le push déclenche le déploiement de Lyon.
+5. Déclencher à la main les workflows des autres clubs.
+
+> ⚠️ **Ne pas fusionner une PR « Push to prod » avec le bouton de GitHub.** Le dépôt n'autorise que le squash dans l'interface : le bouton crée sur `production` un commit qui n'existe pas dans `main`. `production` n'est alors plus un ancêtre de `main`, le fast-forward suivant échoue et les PR « Push to prod » suivantes réaffichent tout ce qui a déjà été livré. « Rebase and merge » ne conviendrait pas davantage : GitHub recrée les commits avec de nouveaux SHA.
+
+### Réaligner `production` après un squash
+
+Les commandes de cette section sont écrites pour bash : sous Windows, les lancer dans Git Bash, pas dans PowerShell.
+
+Pour savoir si `production` est toujours un ancêtre de `main` :
+
 ```bash
-git checkout production
-git pull
-git merge --ff-only main
-git push
+git fetch origin
+git merge-base --is-ancestor origin/production origin/main && echo aligné || echo divergé
 ```
 
-Le `--ff-only` garantit un historique linéaire et échoue si `production` a divergé de `main`.
+Si elle a divergé, un admin la fait pointer sur le commit de `main` qui a le même contenu, c'est-à-dire le dernier commit de la PR squashée (`gh pr view <numéro> --json headRefOid` ; GitHub garde le SHA qu'avait la PR au moment de la fusion, même si `main` a avancé depuis) :
+
+```bash
+PROD=$(git rev-parse origin/production)
+CIBLE=<sha du dernier commit de la PR squashée>
+git diff --stat "$PROD" "$CIBLE"   # doit être vide
+git push --force-with-lease=production:"$PROD" origin "$CIBLE":refs/heads/production
+```
+
+Si le diff n'est pas vide, ne pas forcer : s'arrêter et en parler entre mainteneurs. C'est le cas, par exemple, si une hotfix a été fusionnée dans `production`.
+
+Avant le push, noter aussi le commit affiché dans le pied de page de clubalpinlyon.fr (« Version du site ») : s'il ne correspond pas à `$PROD`, une hotfix est active (voir [Hotfix urgent](#hotfix-urgent)) et devra être redéployée après le réalignement.
+
+Le diff et le `--force-with-lease` portent sur le même SHA de `production` : si quelqu'un la modifie entre-temps, le push est refusé. Le push relance le déploiement de Lyon sans changer le code, sauf si une hotfix est active : il la retire. Attendre alors la fin de ce déploiement, puis redéployer la hotfix depuis sa branche et vérifier son commit dans le pied de page. Les deux déploiements ne s'annulent pas l'un l'autre : lancés en même temps, le dernier à finir l'emporte.
+
+Ceux qui ont une branche `production` locale la recalent ensuite :
+
+```bash
+git fetch origin
+git branch -f production origin/production
+```
+
+`git branch -f` ne touche pas au répertoire de travail et refuse d'agir sur la branche courante : si `production` est extraite, passer d'abord sur une autre branche.
 
 ### Hotfix urgent
 
-1. Créer une branche `hotfix-prod-*` depuis `production`
-2. Déclencher manuellement le workflow du club concerné
+Une hotfix est **active** tant qu'elle tourne en production sans être arrivée sur `production` par une « Push to prod ». Le pied de page du site du club (« Version du site ») affiche alors un commit qui n'est pas celui de `production`. Tout déploiement qui ne contient pas sa correction la retire : une autre hotfix, une « Push to prod » ou un réalignement.
 
-### Bonnes pratiques
-
-- **Protéger la branche `production`** : Activer la protection dans GitHub Settings pour éviter les pushs directs non autorisés
-- Toujours valider sur staging avant de déployer en production
+1. Créer une branche `hotfix-prod-*` depuis `production`, corriger et tester. Si une hotfix est déjà active, partir de sa branche plutôt que de `production`, et tester les deux corrections ensemble.
+2. Déployer depuis cette branche en déclenchant à la main le workflow du club concerné (l'environnement GitHub `production` n'accepte que les branches `production` et `hotfix-prod-*`).
+3. Fusionner la correction dans `main` par une PR normale (le squash convient), sans attendre : une « Push to prod » faite avant la retirerait de la production.
+4. Ne jamais fusionner la branche de hotfix dans `production` : la correction y arrive avec la « Push to prod » suivante, en fast-forward. Une fusion par le bouton créerait sur `production` un commit absent de `main`, et `production` divergerait comme après un squash.
 
 ## Changer de version de PHP
 
