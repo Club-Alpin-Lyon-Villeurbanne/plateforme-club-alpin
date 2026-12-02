@@ -45,22 +45,22 @@
 
 La branche `production` est protégée par le ruleset `production-protection` : PR obligatoire avec une approbation, CI verte (PHPUnit, PHP CS Fixer, PHPStan, GitGuardian), historique linéaire, pas de force push. Seuls les admins inscrits dans la liste de contournement du ruleset peuvent mettre la branche à jour.
 
+Dans les commandes ci-dessous, `origin` désigne le dépôt du club. Dans un clone fait depuis un fork (voir le [guide de contribution](contribution.md)), remplacer `origin` par `upstream`.
+
 1. Valider sur staging : le pied de page de clubalpinlyon.top (« Version du site ») affiche le dernier commit de `main`, et Sentry staging ne montre pas d'erreur nouvelle.
 2. Ouvrir une PR « Push to prod » : `main` vers `production`, avec le contenu livré et les vérifications à faire après le déploiement.
 3. La faire approuver par un autre mainteneur (l'auteur ne peut pas approuver sa propre PR).
-4. Un admin la fusionne **en fast-forward, depuis son terminal** :
+4. Un admin la fusionne **en fast-forward, depuis son terminal**, sur le SHA approuvé. Avant, il vérifie dans la PR que l'approbation et la CI portent bien sur ce commit. Si `main` a avancé après l'approbation, GitHub l'a annulée : la faire renouveler.
 
    ```bash
-   git checkout production
-   git pull
-   git merge --ff-only <sha du dernier commit de la PR>
-   git push
+   git fetch origin
+   git push origin <sha approuvé>:refs/heads/production
    ```
 
-   Viser un SHA précis plutôt que `main` garantit de livrer exactement ce qui a été relu, même si `main` bouge entre-temps ou si la branche `main` locale est en retard. GitHub marque la PR comme fusionnée quand son dernier commit arrive sur `production`, et le push déclenche le déploiement de Lyon.
+   Sans `--force`, Git refuse ce push s'il ne s'agit pas d'un fast-forward. Viser un SHA précis plutôt que `main` garantit de livrer exactement ce qui a été relu. GitHub marque la PR comme fusionnée quand son dernier commit arrive sur `production`, et le push déclenche le déploiement de Lyon.
 5. Déclencher à la main les workflows des autres clubs.
 
-> ⚠️ **Ne pas fusionner une PR « Push to prod » avec le bouton de GitHub.** Le dépôt n'autorise que le squash dans l'interface : le bouton crée sur `production` un commit qui n'existe pas dans `main`. `production` n'est alors plus un ancêtre de `main`, le `--ff-only` suivant échoue et les PR « Push to prod » suivantes réaffichent tout ce qui a déjà été livré. « Rebase and merge » ne conviendrait pas davantage : GitHub recrée les commits avec de nouveaux SHA.
+> ⚠️ **Ne pas fusionner une PR « Push to prod » avec le bouton de GitHub.** Le dépôt n'autorise que le squash dans l'interface : le bouton crée sur `production` un commit qui n'existe pas dans `main`. `production` n'est alors plus un ancêtre de `main`, le fast-forward suivant échoue et les PR « Push to prod » suivantes réaffichent tout ce qui a déjà été livré. « Rebase and merge » ne conviendrait pas davantage : GitHub recrée les commits avec de nouveaux SHA.
 
 ### Réaligner `production` après un squash
 
@@ -68,11 +68,22 @@ Si `git merge-base --is-ancestor origin/production origin/main` échoue, `produc
 
 ```bash
 git fetch origin
-git diff --stat origin/production <sha du dernier commit de la PR>   # doit être vide
-git push --force-with-lease=production:<sha actuel de production> origin <sha du dernier commit de la PR>:refs/heads/production
+PROD=$(git rev-parse origin/production)
+CIBLE=<sha du dernier commit de la PR squashée>
+git diff --stat "$PROD" "$CIBLE"   # doit être vide
+git push --force-with-lease=production:"$PROD" origin "$CIBLE":refs/heads/production
 ```
 
-Le `--force-with-lease` refuse le push si quelqu'un a modifié `production` entre-temps. Le push relance le déploiement de Lyon sans changer le code. Ceux qui ont une branche `production` locale la recalent avec `git reset --hard origin/production`.
+Le diff et le `--force-with-lease` portent sur le même SHA de `production` : si quelqu'un la modifie entre-temps, le push est refusé. Le push relance le déploiement de Lyon sans changer le code.
+
+Ceux qui ont une branche `production` locale la recalent ensuite :
+
+```bash
+git fetch origin
+git branch -f production origin/production
+```
+
+`git branch -f` ne touche pas au répertoire de travail et refuse d'agir sur la branche courante : si `production` est extraite, passer d'abord sur une autre branche.
 
 ### Hotfix urgent
 
