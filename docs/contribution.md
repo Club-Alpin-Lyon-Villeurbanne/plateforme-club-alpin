@@ -45,7 +45,7 @@ Pour les corrections critiques en production :
 1. Créer une branche `hotfix-prod-*` depuis `production`
 2. Corriger et tester
 3. Déployer directement depuis cette branche
-4. Merger ensuite dans `main` pour synchroniser
+4. Fusionner ensuite dans `main` par une PR, jamais dans `production` : la correction arrive en production avec la « Push to prod » suivante (voir [Hotfix urgent](deploiement.md#hotfix-urgent))
 
 ## Avant de Commencer
 

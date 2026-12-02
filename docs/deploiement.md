@@ -50,7 +50,7 @@ Dans les commandes ci-dessous, `origin` désigne le dépôt du club. Dans un clo
 1. Valider sur staging : le pied de page de clubalpinlyon.top (« Version du site ») affiche le dernier commit de `main`, et Sentry staging ne montre pas d'erreur nouvelle.
 2. Ouvrir une PR « Push to prod » : `main` vers `production`, avec le contenu livré et les vérifications à faire après le déploiement.
 3. La faire approuver par un autre mainteneur (l'auteur ne peut pas approuver sa propre PR).
-4. Un admin la fusionne **en fast-forward, depuis son terminal**, sur le SHA approuvé. Avant, il vérifie dans la PR que l'approbation et la CI portent bien sur ce commit. Si `main` a avancé après l'approbation, GitHub l'a annulée : la faire renouveler.
+4. Un admin la fusionne **en fast-forward, depuis son terminal**, sur le SHA approuvé. Avant, il vérifie dans la PR que l'approbation et la CI portent bien sur ce commit. Si `main` a avancé après l'approbation, GitHub l'a annulée : la faire renouveler. Pousser l'ancien SHA approuvé reste possible, car c'est toujours un fast-forward, mais la PR n'est alors pas marquée comme fusionnée : elle reste ouverte avec les commits suivants.
 
    ```bash
    git fetch origin
@@ -64,15 +64,25 @@ Dans les commandes ci-dessous, `origin` désigne le dépôt du club. Dans un clo
 
 ### Réaligner `production` après un squash
 
-Si `git merge-base --is-ancestor origin/production origin/main` échoue, `production` a divergé. Un admin la fait pointer sur le commit de `main` qui a le même contenu, c'est-à-dire le dernier commit de la PR squashée (`gh pr view <numéro> --json headRefOid`) :
+Les commandes de cette section sont écrites pour bash : sous Windows, les lancer dans Git Bash, pas dans PowerShell.
+
+Pour savoir si `production` est toujours un ancêtre de `main` :
 
 ```bash
 git fetch origin
+git merge-base --is-ancestor origin/production origin/main && echo aligné || echo divergé
+```
+
+Si elle a divergé, un admin la fait pointer sur le commit de `main` qui a le même contenu, c'est-à-dire le dernier commit de la PR squashée (`gh pr view <numéro> --json headRefOid` ; GitHub garde le SHA qu'avait la PR au moment de la fusion, même si `main` a avancé depuis) :
+
+```bash
 PROD=$(git rev-parse origin/production)
 CIBLE=<sha du dernier commit de la PR squashée>
 git diff --stat "$PROD" "$CIBLE"   # doit être vide
 git push --force-with-lease=production:"$PROD" origin "$CIBLE":refs/heads/production
 ```
+
+Si le diff n'est pas vide, ne pas forcer : s'arrêter et en parler entre mainteneurs. C'est le cas, par exemple, si une hotfix a été fusionnée dans `production`.
 
 Le diff et le `--force-with-lease` portent sur le même SHA de `production` : si quelqu'un la modifie entre-temps, le push est refusé. Le push relance le déploiement de Lyon sans changer le code.
 
@@ -87,8 +97,10 @@ git branch -f production origin/production
 
 ### Hotfix urgent
 
-1. Créer une branche `hotfix-prod-*` depuis `production`
-2. Déclencher manuellement le workflow du club concerné
+1. Créer une branche `hotfix-prod-*` depuis `production`, corriger et tester.
+2. Déployer depuis cette branche en déclenchant à la main le workflow du club concerné (l'environnement GitHub `production` n'accepte que les branches `production` et `hotfix-prod-*`).
+3. Fusionner la correction dans `main` par une PR normale (le squash convient), sans attendre : une « Push to prod » faite avant la retirerait de la production.
+4. Ne jamais fusionner la branche de hotfix dans `production` : la correction y arrive avec la « Push to prod » suivante, en fast-forward. Une fusion par le bouton créerait sur `production` un commit absent de `main`, et `production` divergerait comme après un squash.
 
 ## Changer de version de PHP
 
