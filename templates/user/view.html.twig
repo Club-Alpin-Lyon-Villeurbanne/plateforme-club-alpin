@@ -93,6 +93,22 @@
             {% endset %}
             {{ view_macro.field_row('Type de profil :', profile_type_content) }}
 
+            {% set lock_content %}
+                {% if user.locked %}
+                    <span style="color:red"><img src="/img/base/lock.png" alt="" /> Bloqué : cette personne ne peut pas se connecter au site</span>
+                {% else %}
+                    <img src="/img/base/lock_open.png" alt="" /> Autorisé
+                {% endif %}
+                {% if is_granted(constant('App\\Security\\SecurityConstants::ROLE_ADMIN')) and allowed('user_delete') and app.user and app.user.id != user.id %}
+                    <form action="{{ path('user_toggle_lock', {'id': user.id}) }}" method="post" style="display:inline; margin-left:10px"
+                          onsubmit="return confirm('{{ user.locked ? 'Rétablir' : 'Bloquer' }} l\'accès au site de {{ user.fullname|e('js') }} ?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token('toggle_lock_user') }}" />
+                        <button type="submit" class="nice2 {{ user.locked ? 'green' : 'orange' }}">{{ user.locked ? 'Débloquer l\'accès' : 'Bloquer l\'accès' }}</button>
+                    </form>
+                {% endif %}
+            {% endset %}
+            {{ view_macro.field_row('Accès au site :', lock_content) }}
+
             {{ view_macro.field_row('Insertion en base :', user.createdAt|date('d/m/Y H:i')) }}
 
             {{ view_macro.field_row('Mise à jour en base :', user.updatedAt|date('d/m/Y H:i')) }}

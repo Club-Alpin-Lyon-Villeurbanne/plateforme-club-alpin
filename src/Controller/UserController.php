@@ -886,6 +886,32 @@ class UserController extends AbstractController
         );
     }
 
+    #[Route(path: '/adherents/bloquer/{id}', name: 'user_toggle_lock', requirements: ['id' => '\d+'], methods: ['POST'], priority: 10)]
+    public function toggleLock(
+        Request $request,
+        User $user,
+        UserRights $userRights,
+        EntityManagerInterface $manager,
+    ): Response {
+        if (!$this->isGranted(SecurityConstants::ROLE_ADMIN) || !$userRights->allowed('user_delete')) {
+            throw new AccessDeniedHttpException('Vous n\'êtes pas autorisé à cela.');
+        }
+
+        if (!$this->isCsrfTokenValid('toggle_lock_user', $request->request->get('csrf_token'))) {
+            throw new BadRequestException('Jeton de validation invalide.');
+        }
+
+        $currentUser = $this->getUser();
+        if ($currentUser instanceof User && $currentUser->getId() === $user->getId()) {
+            throw new BadRequestException('Vous ne pouvez pas bloquer votre propre compte.');
+        }
+
+        $user->setIsLocked(!$user->isLocked());
+        $manager->flush();
+
+        return $this->redirectToRoute('user_view', ['id' => $user->getId()]);
+    }
+
     protected function getEventParticipants(int $eventId, EvtRepository $eventRepository): array
     {
         if (empty($eventId)) {
