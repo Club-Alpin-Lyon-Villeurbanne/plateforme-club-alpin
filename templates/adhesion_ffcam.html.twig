@@ -2,8 +2,8 @@
 {% set ffcam_url = ffcam_adhesion_hchk
     ? ffcam_adhesion_base_url ~ '?' ~ {IDCLUB: ffcam_idclub, Hchk: ffcam_adhesion_hchk}|url_encode
     : ffcam_search_url %}
-<div style="margin-bottom: 20px;">
+<div class="{{ class | default('') }}" style="margin-bottom: 20px;">
     <p class="menutitle">Adhérer au club</p>
-    <p>L'adhésion se fait sur le site de la FFCAM. Elle est prise en compte sous 24h.</p>
+    {{ easy_include('mainmenu-adherer-au-club') }}
     <a class="nice2" href="{{ ffcam_url }}">Adhérer au club</a>
 </div>
