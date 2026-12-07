@@ -23,4 +23,16 @@ class FtpFile
     {
         return ['jpeg', 'jpg', 'gif', 'png', 'bmp', 'webp'];
     }
+
+    /**
+     * Un chemin relatif au dossier FTP ne doit pas en sortir : ni chemin absolu, ni segment « .. », ni octet nul.
+     */
+    public static function isSafeRelativePath(string $path): bool
+    {
+        if (str_contains($path, "\0") || str_starts_with($path, '/') || str_starts_with($path, '\\')) {
+            return false;
+        }
+
+        return !\in_array('..', preg_split('#[/\\\\]#', $path), true);
+    }
 }

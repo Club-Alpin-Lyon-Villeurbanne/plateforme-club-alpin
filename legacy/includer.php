@@ -1,17 +1,15 @@
 <?php
 
+use App\Legacy\IncluderWhitelist;
+
 require __DIR__ . '/app/includes.php';
 
-$p = $_GET['p'];
+$p = $_GET['p'] ?? null;
 $pageAdmin = $_GET['admin'] ?? null;
 
-// verification d'inclusion
-if ('pages/' != substr($p, 0, 6) && 'includes/' != substr($p, 0, 9)) {
+// verification d'inclusion : seuls les fichiers prévus peuvent être inclus
+if (!IncluderWhitelist::isAllowed($p)) {
     echo 'err 1';
-} elseif (strpos($p, '../')) {
-    echo 'err 2';
-} elseif (strpos($p, 'https://')) {
-    echo 'err 3';
 } else {
     // lien vers cette page (pour formulaires, ou ancres)
     $versCettePage = 'includer.php?null=0';
