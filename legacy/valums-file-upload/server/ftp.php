@@ -6,8 +6,13 @@ use App\Security\SecurityConstants;
 
 require __DIR__ . '/../../app/includes.php';
 
-if (isGranted(SecurityConstants::ROLE_ADMIN)) {
-    $targetDir = LegacyContainer::getParameter('legacy_ftp_path') . urldecode($_GET['dossier']);
+$dossier = urldecode($_GET['dossier'] ?? '');
+
+if (isGranted(SecurityConstants::ROLE_ADMIN) && !FtpFile::isSafeRelativePath($dossier)) {
+    // le dossier d'envoi doit rester dans public/ftp/
+    echo htmlspecialchars(json_encode(['success' => 0, 'error' => 'Dossier invalide']), \ENT_NOQUOTES);
+} elseif (isGranted(SecurityConstants::ROLE_ADMIN)) {
+    $targetDir = LegacyContainer::getParameter('legacy_ftp_path') . $dossier;
 
     // Handle file uploads via XMLHttpRequest
     require __DIR__ . '/vfu.classes.php';
