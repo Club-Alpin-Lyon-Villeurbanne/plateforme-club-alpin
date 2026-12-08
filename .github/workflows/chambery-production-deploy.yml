@@ -14,7 +14,6 @@ jobs:
       environment: production
       deployment_label: Production - Chambéry
       clever_app_id: ${{ vars.CHAMBERY_CLEVER_APP_ID }}
-      last_deployed_variable: CHAMBERY_LAST_DEPLOYED_SHA
       failure_logs_url: ${{ vars.CHAMBERY_FAILURE_LOGS_URL }}
     secrets:
       # ⚠️ TOKEN PARTAGÉ - Un seul token pour TOUS les clubs (Lyon, Chambéry, Clermont, etc.)
