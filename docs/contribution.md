@@ -37,7 +37,7 @@ production              ← Branche de déploiement en prod
 3. Ouvrir une PR vers `main`
 4. Après merge dans `main` → déploiement automatique sur staging (via Clever Cloud)
 5. Tester sur staging (clubalpinlyon.top)
-6. Déployer en prod : `git checkout production && git merge --ff-only main && git push`
+6. Déployer en prod : PR « Push to prod » de `main` vers `production`, fusionnée en fast-forward par un admin, jamais avec le bouton de GitHub (voir [Procédure de déploiement en production](deploiement.md#procédure-de-déploiement-en-production))
 
 ### Hotfixes urgents
 
@@ -45,7 +45,7 @@ Pour les corrections critiques en production :
 1. Créer une branche `hotfix-prod-*` depuis `production`
 2. Corriger et tester
 3. Déployer directement depuis cette branche
-4. Merger ensuite dans `main` pour synchroniser
+4. Fusionner ensuite dans `main` par une PR, jamais dans `production` : la correction arrive en production avec la « Push to prod » suivante (voir [Hotfix urgent](deploiement.md#hotfix-urgent))
 
 ## Avant de Commencer
 
