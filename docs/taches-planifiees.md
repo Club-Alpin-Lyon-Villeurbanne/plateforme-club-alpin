@@ -32,6 +32,10 @@ Les horaires sont ceux du serveur. Certains scripts ne s'exécutent qu'en produc
 
 Un accès manquant alors que le rôle est correct sur le site arrive donc au passage suivant (le lendemain matin).
 
+## Sur GitHub Actions
+
+Le workflow `relance-coderabbit.yml` tourne toutes les 30 minutes (à h07 et h37) : il relance la revue CodeRabbit d'une PR restée sans revue à cause de la limite de revues. Voir [Revue de code automatique](revue-de-code.md#relance-automatique).
+
 ## Hors de ce dépôt
 
 L'import FFCAM des formations, brevets, niveaux de pratique et groupes de compétences ne tourne pas chez Clever Cloud : il tourne chaque lundi matin sur GitHub Actions, dans le dépôt [ffcam-formations-scraper](https://github.com/Club-Alpin-Lyon-Villeurbanne/ffcam-formations-scraper). Voir [Formations, brevets et compétences FFCAM](schema-formations-competences.md).

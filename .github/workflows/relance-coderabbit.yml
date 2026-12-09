@@ -1,0 +1,44 @@
+name: Relance CodeRabbit
+
+# Quand CodeRabbit atteint sa limite de revues gratuites, il ne relance jamais tout seul
+# la revue de la PR. Ce workflow commente `@coderabbitai review` sur la plus ancienne PR
+# concernée, une fois le délai annoncé par CodeRabbit écoulé.
+# Le commentaire est posté par le compte club-alpin-lyon-bot, car CodeRabbit ignore les
+# commandes des bots (dont github-actions). Voir docs/revue-de-code.md.
+
+on:
+  schedule:
+    # Décalé de l'heure pile, où GitHub retarde le plus les exécutions planifiées.
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      simulation:
+        description: "Simulation : afficher la PR qui serait relancée, sans commenter"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: relance-coderabbit
+  cancel-in-progress: false
+
+jobs:
+  relancer:
+    name: Relancer CodeRabbit
+    # Le secret du compte bot n'existe que sur le dépôt du club, pas sur les forks.
+    if: github.repository == 'Club-Alpin-Lyon-Villeurbanne/plateforme-club-alpin'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Relancer la plus ancienne PR bloquée par la limite
+        env:
+          GH_TOKEN: ${{ secrets.GITHUBBOT_FOR_CODERABBIT_TOKEN }}
+          SIMULATION: ${{ inputs.simulation && '1' || '0' }}
+        run: ./.github/scripts/relance-coderabbit.sh

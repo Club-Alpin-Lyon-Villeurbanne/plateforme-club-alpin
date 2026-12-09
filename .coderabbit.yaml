@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# Configuration de CodeRabbit pour ce dépôt. Voir docs/revue-de-code.md.
+
+# Les réglages absents de ce fichier (langue, profil de revue, fichiers exclus…)
+# viennent de l'interface web de CodeRabbit. Sans cette ligne, ils reprendraient
+# leurs valeurs par défaut.
+inheritance: true
+
+reviews:
+  auto_approvals:
+    # CodeRabbit approuve la PR quand sa revue du dernier commit est terminée et
+    # qu'aucune remarque bloquante n'est ouverte. Son approbation compte pour la
+    # règle « 1 approbation » de main, et elle saute à chaque nouveau push.
+    enabled: true
+    # L'auteur ne peut pas forcer l'approbation avec `@coderabbitai approve`.
+    allow_author_approval: false
+    # Sur ces chemins, CodeRabbit relit mais n'approuve jamais : il faut
+    # l'approbation d'une autre personne. Un seul fichier concerné suffit.
+    overrides:
+      # Migrations de base de données
+      - paths:
+          - "migrations/**"
+        enabled: false
+      # Droits et sécurité
+      - paths:
+          - "src/Security/**"
+          - "src/UserRights.php"
+          - "config/packages/security.yaml"
+          - "config/routes/security.yaml"
+          - "config/packages/lexik_jwt_authentication.yaml"
+          - "config/packages/gesdinet_jwt_refresh_token.yaml"
+          - "config/jwt/**"
+          - "src/EventListener/JWT*.php"
+          - "src/Controller/JwtController.php"
+        enabled: false
+      # Paiements HelloAsso
+      - paths:
+          - "src/**/HelloAsso*"
+        enabled: false
+      # Synchronisation des adhérents avec la FFCAM
+      - paths:
+          - "src/Command/Ffcam*.php"
+          - "src/Service/Ffcam*.php"
+          - "clevercloud/crons/sync-*.sh"
+        enabled: false
+      # Les garde-fous eux-mêmes : règles de CodeRabbit, consignes lues par l'IA,
+      # workflows GitHub (CI, check du ticket, relance)
+      - paths:
+          - ".coderabbit.yaml"
+          - "CLAUDE.md"
+          - ".github/**"
+        enabled: false

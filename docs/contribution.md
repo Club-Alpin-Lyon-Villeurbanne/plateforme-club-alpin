@@ -175,6 +175,8 @@ Toutes les contributions sont soumises à une revue approfondie. Nous pouvons :
 
 Seule l'équipe informatique peut merger une PR.
 
+CodeRabbit relit automatiquement chaque PR vers `main` et l'approuve quand il n'a pas de remarque bloquante ; sur les parties sensibles (migrations, droits et sécurité, HelloAsso, synchro FFCAM), une personne doit approuver. La description de la PR doit contenir le lien du ticket ClickUp, vérifié par le check « Ticket ClickUp ». Voir [Revue de code automatique](revue-de-code.md).
+
 ## Rôles
 
 Le site comporte deux rôles principaux :
