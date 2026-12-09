@@ -22,14 +22,14 @@ make tests path=tests/Service/FooTest.php   # un fichier
 make tests clear=1                     # réinitialise la base de test avant
 make phpstan                           # analyse statique (niveau 3, legacy inclus, config phpstan.dist.neon)
 make php-cs-fix                        # corrige le style
-make php-cs                            # vérifie le style de tout le code, sans corriger
+make php-cs                            # vérifie le style de src/ et tests/, sans corriger
 make database-diff                     # génère une migration Doctrine
 make database-migrate                  # applique les migrations
 make consume-mails                     # consomme la file Messenger des e-mails
 npm run test:e2e                       # tests Playwright, sur l'hôte (config dans .env.test)
 ```
 
-Avant de proposer une PR : `make tests`, `make phpstan` et `make php-cs` doivent passer (la CI vérifie aussi GitGuardian et Playwright).
+Avant de proposer une PR : `make tests`, `make phpstan` et `make php-cs` doivent passer. La CI vérifie aussi le style des fichiers de `legacy/` modifiés par la PR : les passer en argument, par exemple `make php-cs args=legacy/app/fichier.php`. Elle lance aussi GitGuardian et Playwright.
 
 ## Architecture
 

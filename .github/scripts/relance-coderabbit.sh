@@ -60,10 +60,10 @@ delai_en_secondes() {
 }
 
 # PR ouvertes vers main, hors brouillons, de la plus ancienne à la plus récente.
-# La limite haute fait parcourir toutes les PR ouvertes (gh pagine lui-même).
-prs=$(gh pr list --repo "$DEPOT" --state open --base main --limit 5000 \
-    --json number,isDraft,headRefOid \
-    | jq -r '[.[] | select(.isDraft | not)] | sort_by(.number) | .[] | "\(.number) \(.headRefOid)"')
+# --paginate parcourt toutes les pages, sans plafond.
+prs=$(gh api --paginate "repos/$DEPOT/pulls?state=open&base=main&per_page=100" \
+    --jq '.[] | select(.draft | not) | "\(.number) \(.head.sha)"' \
+    | sort -n)
 
 while read -r numero sha <&3; do
     [ -n "$numero" ] || continue
