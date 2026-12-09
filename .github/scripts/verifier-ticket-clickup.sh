@@ -61,11 +61,14 @@ auteur=$(jq -r '.user.login' <<< "$pr")
 
 # 1. Label « sans-ticket », posé par quelqu'un d'autre que l'auteur.
 if jq -e --arg label "$LABEL_SANS_TICKET" '.labels | any(.name == $label)' <<< "$pr" > /dev/null; then
-    poseur=$(gh api --paginate "repos/$DEPOT/issues/$PR_NUMBER/events?per_page=100" \
+    # Seul le dernier ajout du label compte : s'il vient d'un bot ou de l'auteur, un
+    # ajout plus ancien par une autre personne ne suffit pas.
+    dernier_ajout=$(gh api --paginate "repos/$DEPOT/issues/$PR_NUMBER/events?per_page=100" \
         | jq -r --arg label "$LABEL_SANS_TICKET" \
-            '.[] | select(.event == "labeled" and .label.name == $label and .actor.type == "User") | .actor.login' \
+            '.[] | select(.event == "labeled" and .label.name == $label) | "\(.actor.type // "") \(.actor.login // "")"' \
         | tail -n 1)
-    if [ -n "$poseur" ] && [ "$poseur" != "$auteur" ]; then
+    read -r type_poseur poseur <<< "$dernier_ajout"
+    if [ "$type_poseur" = User ] && [ -n "$poseur" ] && [ "$poseur" != "$auteur" ]; then
         reussite "Pas de ticket : le label « $LABEL_SANS_TICKET » a été ajouté par $poseur."
     fi
     echo "Le label « $LABEL_SANS_TICKET » n'a pas été ajouté par une personne autre que l'auteur : il ne compte pas."

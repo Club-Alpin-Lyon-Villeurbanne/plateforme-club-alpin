@@ -34,14 +34,17 @@ reviews:
           - "src/EventListener/JWT*.php"
           - "src/Controller/JwtController.php"
         enabled: false
-      # Paiements HelloAsso
+      # Paiements HelloAsso, et leur enregistrement dans Loxya
       - paths:
           - "src/**/HelloAsso*"
+          - "src/Controller/PaymentController.php"
+          - "src/Service/LoxyaReservationService.php"
         enabled: false
-      # Synchronisation des adhérents avec la FFCAM
+      # Synchronisation des adhérents avec la FFCAM, et la fusion des doublons
       - paths:
           - "src/Command/Ffcam*.php"
           - "src/Service/Ffcam*.php"
+          - "src/Utils/MemberMerger.php"
           - "clevercloud/crons/sync-*.sh"
         enabled: false
       # Les garde-fous eux-mêmes : règles de CodeRabbit, consignes lues par l'IA,

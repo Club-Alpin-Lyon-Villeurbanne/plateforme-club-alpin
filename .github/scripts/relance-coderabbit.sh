@@ -60,7 +60,8 @@ delai_en_secondes() {
 }
 
 # PR ouvertes vers main, hors brouillons, de la plus ancienne à la plus récente.
-prs=$(gh pr list --repo "$DEPOT" --state open --base main --limit 200 \
+# La limite haute fait parcourir toutes les PR ouvertes (gh pagine lui-même).
+prs=$(gh pr list --repo "$DEPOT" --state open --base main --limit 5000 \
     --json number,isDraft,headRefOid \
     | jq -r '[.[] | select(.isDraft | not)] | sort_by(.number) | .[] | "\(.number) \(.headRefOid)"')
 

@@ -41,8 +41,8 @@ Son approbation saute à chaque nouveau push, comme celle d'une personne : il do
 
 - migrations de base de données (`migrations/`) ;
 - droits et sécurité : `src/Security/`, `UserRights.php`, configuration de sécurité et des jetons JWT ;
-- paiements HelloAsso ;
-- synchronisation des adhérents avec la FFCAM ;
+- paiements HelloAsso, et leur enregistrement dans Loxya ;
+- synchronisation des adhérents avec la FFCAM, dont la fusion des doublons ;
 - les garde-fous eux-mêmes : `.coderabbit.yaml`, `CLAUDE.md`, `.github/` (CI, check du ticket, relance).
 
 Limites à connaître :

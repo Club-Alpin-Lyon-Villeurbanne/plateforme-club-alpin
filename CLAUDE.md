@@ -6,35 +6,35 @@ Tout le projet est en français : code métier, interface, commits, PRs, documen
 
 ## Stack
 
-- PHP 8.5, Symfony 6.4, Doctrine ORM 2, MySQL 8.0
+- PHP 8.5, Symfony 7.4, Doctrine ORM 2, MySQL 8.0
 - API REST : API Platform 4 + JWT (lexik + refresh tokens), consommée notamment par l'application mobile
 - Front : Twig ; Vue 3 + TypeScript + Tailwind pour les notes de frais ; assets compilés par Vite
 - Hébergement : Clever Cloud (staging et prod), erreurs remontées dans Sentry
 
 ## Commandes
 
-Tout s'exécute dans le conteneur Docker `www_pca` via le Makefile (`make help` pour la liste complète).
+Les commandes `make` s'exécutent dans le conteneur Docker `www_pca` (`make help` pour la liste complète). Playwright se lance sur l'hôte : prérequis dans [e2e/README.md](e2e/README.md).
 
 ```bash
 make init && make database-init        # première installation (seed minimal)
 make tests                             # tous les tests PHPUnit
 make tests path=tests/Service/FooTest.php   # un fichier
 make tests clear=1                     # réinitialise la base de test avant
-make phpstan                           # analyse statique (niveau 0, legacy inclus)
+make phpstan                           # analyse statique (niveau 3, legacy inclus, config phpstan.dist.neon)
 make php-cs-fix                        # corrige le style
-make php-cs-changed                    # vérifie seulement les fichiers modifiés
+make php-cs                            # vérifie le style de tout le code, sans corriger
 make database-diff                     # génère une migration Doctrine
 make database-migrate                  # applique les migrations
 make consume-mails                     # consomme la file Messenger des e-mails
-npm run test:e2e                       # tests Playwright (config dans .env.test)
+npm run test:e2e                       # tests Playwright, sur l'hôte (config dans .env.test)
 ```
 
-Avant de proposer une PR : `make tests`, `make phpstan` et `make php-cs-changed` doivent passer (la CI vérifie aussi GitGuardian et Playwright).
+Avant de proposer une PR : `make tests`, `make phpstan` et `make php-cs` doivent passer (la CI vérifie aussi GitGuardian et Playwright).
 
 ## Architecture
 
 - `src/` : code Symfony (contrôleurs, entités, services, commandes, voters, ressources API).
-- `legacy/` : code PHP d'avant 2019, encore en production. Il est servi par [src/Controller/LegacyController.php](src/Controller/LegacyController.php), qui fait un `require` des pages pour les routes `/`, `/{p1}.html`, `/{p1}/{p2}.html` et `/ajax/{file}`. **Le nouveau code va dans Symfony**, jamais dans `legacy/` ; migrer du legacy vers Symfony est la priorité de la dette technique ([docs/dette-technique.md](docs/dette-technique.md)).
+- `legacy/` : code PHP d'avant 2019, encore en production. Il est servi par [src/Controller/LegacyController.php](src/Controller/LegacyController.php), qui fait un `require` des pages pour les routes `/`, `/ajax/{file}` et `/{p1}.html` à `/{p1}/{p2}/{p3}/{p4}.html` (jusqu'à quatre segments). **Le nouveau code va dans Symfony**, jamais dans `legacy/` ; migrer du legacy vers Symfony est la priorité de la dette technique ([docs/dette-technique.md](docs/dette-technique.md)).
 - Entités clés : `User`, `Evt` (une **sortie**), `EventParticipation`, `Commission`, `Article`, `ExpenseReport` (note de frais), `Formation*` (brevets et compétences FFCAM).
 - Droits : `UserRights::allowed('code_du_droit')` et `allowedOnCommission()` ([src/UserRights.php](src/UserRights.php)), plus des voters Symfony dans `src/Security/Voter/`.
 - Multi-club : tout ce qui varie d'un club à l'autre passe par des variables d'environnement (`CAF_ID`, `CLUB_CAFNUM_PREFIX`, `SITENAME`, drapeaux comme `DISPLAY_NOTES_DE_FRAIS`…). Ne jamais coder en dur une valeur propre à Lyon.
@@ -69,7 +69,7 @@ Les tickets sont dans ClickUp (workspace `42653954`), surtout dans les listes «
 
 ## Revue de code
 
-Voir [docs/revue-de-code.md](docs/revue-de-code.md). CodeRabbit relit chaque PR vers `main` et l'approuve quand il n'a pas de remarque bloquante ; ces consignes lui servent de critères de revue. Sur les migrations, les droits et la sécurité, HelloAsso, la synchro FFCAM et les garde-fous eux-mêmes (`.coderabbit.yaml`, ce fichier, `.github/`), il n'approuve pas : une personne doit relire.
+Voir [docs/revue-de-code.md](docs/revue-de-code.md). CodeRabbit relit chaque PR vers `main`, hors brouillons, et l'approuve quand il n'a pas de remarque bloquante ; ces consignes lui servent de critères de revue. Sur les migrations, les droits et la sécurité, HelloAsso, la synchro FFCAM et les garde-fous eux-mêmes (`.coderabbit.yaml`, ce fichier, `.github/`), il n'approuve pas : une personne doit relire.
 
 Points à vérifier en revue, en plus des bugs :
 
@@ -85,5 +85,5 @@ Points à vérifier en revue, en plus des bugs :
 - L'upload d'images ne fonctionne pas sous Docker en local.
 - La version de PHP est épinglée à plusieurs endroits qui doivent changer ensemble (`composer.json`, `docker/Dockerfile`, `.github/actions/prepare-for-quality/action.yml`, README) **et** dans `CC_PHP_VERSION` sur Clever Cloud. Voir [docs/deploiement.md](docs/deploiement.md#changer-de-version-de-php).
 - Un seul token Clever Cloud, nominatif et valable un an, sert aux déploiements de tous les clubs.
-- PHPStan analyse aussi `legacy/` (hors exclusions de `phpstan.neon`) : une modification legacy peut faire échouer la CI.
+- PHPStan analyse aussi `legacy/` (hors `excludePaths` de `phpstan.dist.neon`) : une modification legacy peut faire échouer la CI.
 - Les identifiants locaux de test sont dans [docs/installation.md](docs/installation.md#accès) ; ne pas les recopier ailleurs.
