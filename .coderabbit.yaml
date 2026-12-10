@@ -22,10 +22,13 @@ reviews:
       - paths:
           - "migrations/**"
         enabled: false
-      # Droits et sécurité
+      # Droits et sécurité, dont l'attribution des droits (UserRight, Usertype, UserAttr)
       - paths:
           - "src/Security/**"
           - "src/UserRights.php"
+          - "src/**/UserRight*"
+          - "src/**/Usertype*"
+          - "src/**/UserAttr*"
           - "config/packages/security.yaml"
           - "config/routes/security.yaml"
           - "config/packages/lexik_jwt_authentication.yaml"

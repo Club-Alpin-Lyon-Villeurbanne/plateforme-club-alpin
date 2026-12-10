@@ -13,7 +13,7 @@ Tout le projet est en français : code métier, interface, commits, PRs, documen
 
 ## Commandes
 
-Les commandes `make` s'exécutent dans le conteneur Docker `www_pca` (`make help` pour la liste complète). Playwright se lance sur l'hôte : prérequis dans [e2e/README.md](e2e/README.md).
+Les commandes `make` se lancent depuis l'hôte (`make help` pour la liste complète) ; la plupart exécutent PHP et Composer dans le conteneur Docker `www_pca` via `docker exec`. Playwright se lance aussi sur l'hôte : prérequis dans [e2e/README.md](e2e/README.md).
 
 ```bash
 make init && make database-init        # première installation (seed minimal)
@@ -29,7 +29,7 @@ make consume-mails                     # consomme la file Messenger des e-mails
 npm run test:e2e                       # tests Playwright, sur l'hôte (config dans .env.test)
 ```
 
-Avant de proposer une PR : `make tests`, `make phpstan` et `make php-cs` doivent passer. La CI vérifie aussi le style des fichiers de `legacy/` modifiés par la PR : les passer en argument, par exemple `make php-cs args=legacy/app/fichier.php`. Elle lance aussi GitGuardian et Playwright.
+Avant de proposer une PR : `make tests`, `make phpstan` et `make php-cs` doivent passer. La CI vérifie aussi le style des fichiers de `legacy/` modifiés par la PR, sauf ceux qu'elle exclut (`legacy/pages/`, `legacy/includes/`… : liste dans `.github/scripts/get-changed-php-files.sh`). Pour vérifier un fichier legacy modifié, le passer en argument, par exemple `make php-cs args=legacy/app/fichier.php`. Elle lance aussi GitGuardian et Playwright.
 
 ## Architecture
 
