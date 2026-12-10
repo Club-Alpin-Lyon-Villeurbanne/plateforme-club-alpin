@@ -8,7 +8,7 @@ Une PR vers `main` peut être fusionnée sans relecture humaine, si elle passe c
 
 La mise en production, elle, passe toujours par la PR « Push to prod », approuvée par une autre personne ([Déploiement](deploiement.md)).
 
-Cette page décrit chaque pièce : CodeRabbit et son approbation, les consignes de revue, le check du ticket, la limite de revues et sa relance automatique, le compte technique qui la fait.
+Cette page décrit chaque pièce : CodeRabbit et son approbation, qui peut fusionner, les consignes de revue, le check du ticket, la limite de revues et sa relance automatique, le compte technique qui la fait.
 
 ## CodeRabbit sur le dépôt
 
@@ -48,9 +48,25 @@ Son approbation saute à chaque nouveau push, comme celle d'une personne : il do
 Limites à connaître :
 
 - **L'auteur ne peut pas forcer l'approbation** avec `@coderabbitai approve`. Une autre personne le peut, à condition d'avoir relu la PR.
-- **Les admins du dépôt contournent les règles de `main`**, comme avant.
+- **Les admins du dépôt contournent les règles de `main`**, comme avant : ils peuvent fusionner sans aucune approbation, même sur les fichiers sensibles (voir [Qui peut fusionner dans `main`](#qui-peut-fusionner-dans-main)).
 - **Une PR ouverte depuis une branche du dépôt du club**, et non depuis un fork, est relue avec le `.coderabbit.yaml` de sa propre branche : elle pourrait retirer les fichiers sensibles de la liste. Les PR passent normalement par des forks, pour lesquels c'est le fichier de `main` qui compte. Restreindre la création de branches sur le dépôt du club fermerait cette porte.
 - **Une PR que la limite a empêché de relire n'est pas approuvée.** Elle attend la relance automatique décrite plus bas.
+
+## Qui peut fusionner dans `main`
+
+Les règles viennent du ruleset `main-protection` (Settings → Rules → Rulesets). Le rôle de chacun se lit dans Settings → Collaborators and teams.
+
+| Rôle sur le dépôt | Peut fusionner une PR vers `main` |
+|---|---|
+| Admin du dépôt, ou propriétaire de l'organisation | **Oui, seul.** Il contourne toutes les règles de `main` : fusion sans approbation (humaine ou de CodeRabbit), avec des checks rouges ou en cours, et même push direct sans PR |
+| Écriture (« Write » ou « Maintain ») | Oui, une fois la PR approuvée et les checks obligatoires verts |
+| Triage | Non. Peut poser des labels, dont `sans-ticket` |
+| Lecture | Non |
+
+- **L'approbation doit venir d'un autre compte que l'auteur** : GitHub interdit d'approuver sa propre PR. Elle compte si elle vient d'une personne qui a au moins le droit d'écriture, ou de CodeRabbit.
+- **Une fois la PR approuvée et les checks verts**, n'importe quelle personne en écriture peut cliquer sur « Merge », l'auteur compris.
+- **Avec l'approbation automatique**, une personne en écriture peut donc fusionner sa propre PR sans relecture humaine dès que CodeRabbit l'a approuvée, sauf si elle touche un fichier sensible. C'est pour ça que le droit d'écriture est réservé aux personnes qui connaissent le fonctionnement de l'équipe.
+- **Les admins ne sont arrêtés par rien** : ni les fichiers sensibles, ni les checks. Leur nombre doit rester petit.
 
 ## Ticket ClickUp
 
