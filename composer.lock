@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "api-platform/core",
-            "version": "v4.4.10",
+            "version": "v4.4.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/core.git",
-                "reference": "34b8bfd14790bf8be9736a5774561114e9b149e5"
+                "reference": "34b510d0406a574ea0f120fa374d1b19a1e619e6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/core/zipball/34b8bfd14790bf8be9736a5774561114e9b149e5",
-                "reference": "34b8bfd14790bf8be9736a5774561114e9b149e5",
+                "url": "https://api.github.com/repos/api-platform/core/zipball/34b510d0406a574ea0f120fa374d1b19a1e619e6",
+                "reference": "34b510d0406a574ea0f120fa374d1b19a1e619e6",
                 "shasum": ""
             },
             "require": {
@@ -32,7 +32,7 @@
                 "symfony/http-kernel": "^7.4 || ^8.0",
                 "symfony/property-access": "^7.4 || ^8.0",
                 "symfony/property-info": "^7.4 || ^8.0",
-                "symfony/serializer": "^7.4.9 || ^8.0.9",
+                "symfony/serializer": "^7.4.23 || ^8.1.11",
                 "symfony/translation-contracts": "^3.3",
                 "symfony/type-info": "^7.4 || ^8.0",
                 "symfony/validator": "^7.4 || ^8.0",
@@ -93,7 +93,7 @@
                 "jangregor/phpstan-prophecy": "^2.1.11",
                 "justinrainbow/json-schema": "^6.5.2",
                 "laravel/framework": "^11.0 || ^12.0 || ^13.0",
-                "mcp/sdk": "^0.8 || ^0.9",
+                "mcp/sdk": "^0.9",
                 "orchestra/testbench": "^10.9 || ^11.0",
                 "phpspec/prophecy-phpunit": "^2.2",
                 "phpstan/extension-installer": "^1.1",
@@ -126,7 +126,7 @@
                 "symfony/intl": "^7.4 || ^8.0",
                 "symfony/json-streamer": "^7.4 || ^8.0",
                 "symfony/maker-bundle": "^1.24",
-                "symfony/mcp-bundle": "^0.13 || ^0.15",
+                "symfony/mcp-bundle": "^0.15",
                 "symfony/mercure-bundle": "^0.5",
                 "symfony/messenger": "^7.4 || ^8.0",
                 "symfony/object-mapper": "^7.4 || ^8.0",
@@ -220,10 +220,10 @@
             ],
             "support": {
                 "issues": "https://github.com/api-platform/core/issues",
-                "source": "https://github.com/api-platform/core/tree/v4.4.10"
+                "source": "https://github.com/api-platform/core/tree/v4.4.11"
             },
-            "time": "2026-11-20T11:44:44+00:00",
-            "published-time": "2026-11-20T11:44:54+00:00"
+            "time": "2026-12-04T18:17:27+00:00",
+            "published-time": "2026-12-04T18:17:48+00:00"
         },
         {
             "name": "beberlei/doctrineextensions",
