@@ -41,6 +41,7 @@ Application web permettant de gérer un Club Alpin Francais! Ce projet est utili
 
 ### Développement
 - [Guide de contribution](docs/contribution.md)
+- [Revue de code automatique (CodeRabbit)](docs/revue-de-code.md)
 - [Dette technique](docs/dette-technique.md)
 - [Décision Open Source](docs/decisions/2025.05.29-rendre_le_repo_publique.md)
 

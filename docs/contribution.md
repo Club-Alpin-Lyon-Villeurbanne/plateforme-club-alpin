@@ -173,7 +173,9 @@ Toutes les contributions sont soumises à une revue approfondie. Nous pouvons :
 - Rejeter une contribution qui ne répond pas à nos critères
 - Accepter la contribution si elle répond à tous nos critères
 
-Seule l'équipe informatique peut merger une PR.
+Une PR vers `main` peut être fusionnée par toute personne qui a au moins le droit d'écriture sur le dépôt, une fois approuvée par une autre personne ou par CodeRabbit et les checks verts. Les admins du dépôt peuvent fusionner sans approbation. Voir [Qui peut fusionner dans `main`](revue-de-code.md#qui-peut-fusionner-dans-main).
+
+CodeRabbit relit automatiquement chaque PR vers `main` et l'approuve quand il n'a pas de remarque bloquante ; sur les parties sensibles (migrations, droits et sécurité, HelloAsso, synchro FFCAM), une personne doit approuver. La description de la PR doit contenir le lien du ticket ClickUp, vérifié par le check « Ticket ClickUp ». Voir [Revue de code automatique](revue-de-code.md).
 
 ## Rôles
 
