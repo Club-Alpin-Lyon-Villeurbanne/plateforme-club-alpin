@@ -41,7 +41,7 @@
                 {% set parent_content %}
                     <a href="{{ path('user_view', {'id': parent.id}) }}" class="userlink" title="Voir le profil">{{ parent.fullName }}</a>
                 {% endset %}
-                {{ view_macro.field_row('Parent (chef de famille) :', parent_content) }}
+                {{ view_macro.field_row('Parent (référent familial) :', parent_content) }}
             {% endif %}
 
             {% if filiations|length > 0 %}
