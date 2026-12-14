@@ -91,7 +91,7 @@ Pousser ensuite, dans le même terminal. La commande ne pousse rien si le diff n
 git diff --quiet "$PROD" "$CIBLE" && git push --force-with-lease=production:"$PROD" origin "$CIBLE":refs/heads/production
 ```
 
-Le diff et le `--force-with-lease` portent sur le même SHA de `production` : si quelqu'un la modifie entre-temps, le push est refusé. Le push relance le déploiement de Lyon sans changer le code, sauf si une hotfix est active : il la retire. Attendre alors la fin de ce déploiement, puis redéployer la hotfix depuis sa branche et vérifier son commit dans le pied de page. Les deux déploiements ne s'annulent pas l'un l'autre : lancés en même temps, le dernier à finir l'emporte.
+Le diff et le `--force-with-lease` portent sur le même SHA de `production` : si quelqu'un la modifie entre-temps, le push est refusé. Le push relance le déploiement de Lyon sans changer le code, sauf si une hotfix est active : il la retire. Attendre alors la fin de ce déploiement, puis redéployer la hotfix depuis sa branche et vérifier son commit dans le pied de page.
 
 Attendre aussi la fin du déploiement de réalignement avant de pousser la « Push to prod » suivante : un nouveau push sur `production` annule le déploiement en cours (`cancel-in-progress`).
 
@@ -106,9 +106,14 @@ git branch -f production origin/production
 
 ### Hotfix urgent
 
-Une hotfix est **active** tant qu'elle tourne en production sans être arrivée sur `production` par une « Push to prod ». Le pied de page du site du club (« Version du site ») affiche alors un commit qui n'est pas celui de `production`. Cet écart ne suffit pas à conclure : il apparaît aussi quand le dernier déploiement de `production` a échoué, a été annulé ou n'a pas encore été lancé. Pour trancher, regarder dans l'onglet Actions la branche du dernier déploiement réussi du club : `hotfix-prod-*` si une hotfix est active, `production` sinon.
+Une hotfix est **active** tant qu'elle tourne en production sans être arrivée sur `production` par une « Push to prod ». Le pied de page du site du club (« Version du site ») affiche alors un commit qui n'est pas celui de `production`. Cet écart ne suffit pas à conclure : il apparaît aussi quand le dernier déploiement de `production` a échoué, a été annulé ou n'a pas encore été lancé. Pour trancher, vérifier si le commit affiché fait partie de l'historique de `production` :
 
-Tout déploiement qui ne contient pas sa correction la retire : une autre hotfix, une « Push to prod » ou un réalignement.
+```bash
+git fetch origin
+git merge-base --is-ancestor <sha du pied de page> origin/production && echo "pas de hotfix" || echo "hotfix active"
+```
+
+Tout déploiement qui ne contient pas la correction d'une hotfix active la retire : une autre hotfix, une « Push to prod » ou un réalignement. Un déploiement de hotfix et un déploiement de `production` ne s'annulent pas l'un l'autre : le dernier à finir l'emporte. Avant une « Push to prod » ou un réalignement, prévenir les autres mainteneurs pour qu'aucune hotfix ne parte avant la fin du déploiement, puis contrôler le commit du pied de page.
 
 1. Créer une branche `hotfix-prod-*` depuis `production`, corriger et tester. Si une hotfix est déjà active, partir de sa branche plutôt que de `production`, et tester les deux corrections ensemble.
 2. Déployer depuis cette branche en déclenchant à la main le workflow du club concerné. Le déploiement ne tourne que sur `production` et `hotfix-prod-*` : lancé depuis une autre branche, il est sauté (« skipped ») sans erreur et rien n'est déployé. Vérifier que le run a réussi et que le pied de page affiche le commit de la hotfix.
