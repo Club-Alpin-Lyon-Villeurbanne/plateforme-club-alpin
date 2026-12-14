@@ -43,14 +43,14 @@
 
 ## Procédure de déploiement en production
 
-La branche `production` est protégée par le ruleset `production-protection` : PR obligatoire avec une approbation, CI verte (PHPUnit, PHP CS Fixer, PHPStan, GitGuardian), historique linéaire, pas de force push. Seuls les admins inscrits dans la liste de contournement du ruleset peuvent mettre la branche à jour.
+La branche `production` est protégée par le ruleset `production-protection` : PR obligatoire avec une approbation, CI verte (PHPUnit, PHP CS Fixer, PHPStan, GitGuardian), historique linéaire, pas de force push. Sa règle « Restrict updates » réserve toute mise à jour de la branche, bouton de fusion compris, à la liste de contournement : les admins du dépôt et de l'organisation. Eux peuvent encore cliquer sur « Squash and merge » : l'avertissement ci-dessous les concerne.
 
 Dans les commandes ci-dessous, `origin` désigne le dépôt du club. Dans un clone fait depuis un fork (voir le [guide de contribution](contribution.md)), remplacer `origin` par `upstream`.
 
 1. Valider sur staging : le pied de page de clubalpinlyon.top (« Version du site ») affiche le dernier commit de `main`, et Sentry staging ne montre pas d'erreur nouvelle.
 2. Ouvrir une PR « Push to prod » : `main` vers `production`, avec le contenu livré et les vérifications à faire après le déploiement.
 3. La faire approuver par un autre mainteneur (l'auteur ne peut pas approuver sa propre PR).
-4. Un admin la fusionne **en fast-forward, depuis son terminal**, sur le SHA approuvé. Avant, il vérifie dans la PR que l'approbation et la CI portent bien sur ce commit, et que ce commit contient la correction de toute hotfix active (sa PR vers `main` a été fusionnée avant lui, voir [Hotfix urgent](#hotfix-urgent)). Si `main` a avancé après l'approbation, GitHub l'a annulée : la faire renouveler. Pousser l'ancien SHA approuvé reste possible, car c'est toujours un fast-forward, mais la PR n'est alors pas marquée comme fusionnée : elle reste ouverte avec les commits suivants.
+4. Un admin la fusionne **en fast-forward, depuis son terminal**, sur le SHA approuvé. Avant, il vérifie dans la PR que l'approbation et la CI portent bien sur ce commit, et que ce commit contient la correction de toute hotfix active (sa PR vers `main` a été fusionnée avant lui, voir [Hotfix urgent](#hotfix-urgent)). Si `main` a avancé après l'approbation, GitHub l'a annulée (option « Dismiss stale pull request approvals when new commits are pushed », activée dans le ruleset) : la faire renouveler. Pousser l'ancien SHA approuvé reste possible, car c'est toujours un fast-forward, mais la PR n'est alors pas marquée comme fusionnée : elle reste ouverte avec les commits suivants.
 
    ```bash
    git fetch origin
@@ -79,14 +79,21 @@ Si elle a divergé, un admin la fait pointer sur le commit de `main` qui a le m�
 PROD=$(git rev-parse origin/production)
 CIBLE=<sha du dernier commit de la PR squashée>
 git diff --stat "$PROD" "$CIBLE"   # doit être vide
-git push --force-with-lease=production:"$PROD" origin "$CIBLE":refs/heads/production
 ```
 
 Si le diff n'est pas vide, ne pas forcer : s'arrêter et en parler entre mainteneurs. C'est le cas, par exemple, si une hotfix a été fusionnée dans `production`.
 
-Avant le push, noter aussi le commit affiché dans le pied de page de clubalpinlyon.fr (« Version du site ») : s'il ne correspond pas à `$PROD`, une hotfix est active (voir [Hotfix urgent](#hotfix-urgent)) et devra être redéployée après le réalignement.
+Avant le push, vérifier aussi si une hotfix est active (voir [Hotfix urgent](#hotfix-urgent)) : elle devra être redéployée après le réalignement.
+
+Pousser ensuite, dans le même terminal. La commande ne pousse rien si le diff n'est pas vide ou si l'un des deux SHA est introuvable :
+
+```bash
+git diff --quiet "$PROD" "$CIBLE" && git push --force-with-lease=production:"$PROD" origin "$CIBLE":refs/heads/production
+```
 
 Le diff et le `--force-with-lease` portent sur le même SHA de `production` : si quelqu'un la modifie entre-temps, le push est refusé. Le push relance le déploiement de Lyon sans changer le code, sauf si une hotfix est active : il la retire. Attendre alors la fin de ce déploiement, puis redéployer la hotfix depuis sa branche et vérifier son commit dans le pied de page. Les deux déploiements ne s'annulent pas l'un l'autre : lancés en même temps, le dernier à finir l'emporte.
+
+Attendre aussi la fin du déploiement de réalignement avant de pousser la « Push to prod » suivante : un nouveau push sur `production` annule le déploiement en cours (`cancel-in-progress`).
 
 Ceux qui ont une branche `production` locale la recalent ensuite :
 
@@ -99,10 +106,12 @@ git branch -f production origin/production
 
 ### Hotfix urgent
 
-Une hotfix est **active** tant qu'elle tourne en production sans être arrivée sur `production` par une « Push to prod ». Le pied de page du site du club (« Version du site ») affiche alors un commit qui n'est pas celui de `production`. Tout déploiement qui ne contient pas sa correction la retire : une autre hotfix, une « Push to prod » ou un réalignement.
+Une hotfix est **active** tant qu'elle tourne en production sans être arrivée sur `production` par une « Push to prod ». Le pied de page du site du club (« Version du site ») affiche alors un commit qui n'est pas celui de `production`. Cet écart ne suffit pas à conclure : il apparaît aussi quand le dernier déploiement de `production` a échoué, a été annulé ou n'a pas encore été lancé. Pour trancher, regarder dans l'onglet Actions la branche du dernier déploiement réussi du club : `hotfix-prod-*` si une hotfix est active, `production` sinon.
+
+Tout déploiement qui ne contient pas sa correction la retire : une autre hotfix, une « Push to prod » ou un réalignement.
 
 1. Créer une branche `hotfix-prod-*` depuis `production`, corriger et tester. Si une hotfix est déjà active, partir de sa branche plutôt que de `production`, et tester les deux corrections ensemble.
-2. Déployer depuis cette branche en déclenchant à la main le workflow du club concerné (l'environnement GitHub `production` n'accepte que les branches `production` et `hotfix-prod-*`).
+2. Déployer depuis cette branche en déclenchant à la main le workflow du club concerné. Le déploiement ne tourne que sur `production` et `hotfix-prod-*` : lancé depuis une autre branche, il est sauté (« skipped ») sans erreur et rien n'est déployé. Vérifier que le run a réussi et que le pied de page affiche le commit de la hotfix.
 3. Fusionner la correction dans `main` par une PR normale (le squash convient), sans attendre : une « Push to prod » faite avant la retirerait de la production.
 4. Ne jamais fusionner la branche de hotfix dans `production` : la correction y arrive avec la « Push to prod » suivante, en fast-forward. Une fusion par le bouton créerait sur `production` un commit absent de `main`, et `production` divergerait comme après un squash.
 
