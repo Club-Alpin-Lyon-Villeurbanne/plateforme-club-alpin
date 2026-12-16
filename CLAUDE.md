@@ -69,7 +69,7 @@ Les tickets sont dans ClickUp (workspace `42653954`), surtout dans les listes «
 
 ## Revue de code
 
-Voir [docs/revue-de-code.md](docs/revue-de-code.md). CodeRabbit relit chaque PR vers `main`, hors brouillons ; ces consignes lui servent de critères de revue. Il n'approuve pas les PR : une personne en écriture, autre que l'auteur, doit approuver. Son approbation automatique est préparée dans `.coderabbit.yaml` mais pas encore activée.
+Voir [docs/revue-de-code.md](docs/revue-de-code.md). CodeRabbit relit chaque PR vers `main`, hors brouillons ; ces consignes lui servent de critères de revue. Il approuve une PR quand sa revue du dernier commit est terminée, ses remarques traitées et le risque faible. Sur les migrations, les droits et la sécurité, l'API, le legacy, HelloAsso, la synchro FFCAM et les garde-fous eux-mêmes (`.coderabbit.yaml`, ce fichier, `.github/`), il n'approuve pas : une personne doit relire.
 
 Points à vérifier en revue, en plus des bugs :
 
