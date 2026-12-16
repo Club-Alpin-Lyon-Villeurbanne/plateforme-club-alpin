@@ -105,4 +105,19 @@ class MysqliHandler
     {
         return $this->mysqli->affected_rows;
     }
+
+    public function beginTransaction(): void
+    {
+        $this->mysqli->begin_transaction();
+    }
+
+    public function commit(): void
+    {
+        $this->mysqli->commit();
+    }
+
+    public function rollback(): void
+    {
+        $this->mysqli->rollback();
+    }
 }
