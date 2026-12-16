@@ -15,10 +15,6 @@ on:
         description: Clever Cloud application ID (app_...)
         required: false
         type: string
-      last_deployed_variable:
-        description: Name of the repository variable storing the last deployed SHA
-        required: true
-        type: string
       failure_logs_url:
         description: Optional URL to append in the failure Slack notification
         required: false
@@ -33,13 +29,11 @@ on:
       slack_webhook:
         description: Slack webhook URL
         required: true
-      gh_pat:
-        description: Personal Access Token for updating repository variables (optional)
-        required: false
 
 permissions:
   contents: read
-  actions: write
+  # Lecture des runs précédents pour retrouver le dernier commit déployé
+  actions: read
 
 jobs:
   deploy-to-clevercloud:
@@ -51,28 +45,22 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Récupération du dernier SHA déployé
-      - name: Fetch last deployed SHA
+      # Dernier commit déployé : celui du dernier run réussi du workflow appelant
+      # (Lyon, Chambéry ou Clermont). Le run en cours n'est pas encore terminé,
+      # il n'est donc pas compté ; un run sauté ou en échec non plus.
+      - name: Find last deployed SHA
         id: last-deployed-sha
         env:
-          TARGET_VARIABLE: ${{ inputs.last_deployed_variable }}
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          # Dans un workflow réutilisable, github.workflow_ref désigne le workflow appelant :
+          # <owner>/<dépôt>/.github/workflows/<fichier>.yml@<ref>
+          WORKFLOW_REF: ${{ github.workflow_ref }}
         run: |
-          tmp=$(mktemp)
-          status=$(curl -sS \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
-            -H "Accept: application/vnd.github.v3+json" \
-            -o "$tmp" -w "%{http_code}" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/variables/$TARGET_VARIABLE")
-
-          if [ "$status" -eq 200 ]; then
-            value=$(jq -r '.value // ""' "$tmp")
-          else
-            value=""
-          fi
-
-          rm -f "$tmp"
-          echo "sha=$value" >> "$GITHUB_OUTPUT"
+          workflow_file=$(basename "${WORKFLOW_REF%%@*}")
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_file/runs?status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // ""') || sha=""
+          echo "Dernier déploiement réussi de $workflow_file : ${sha:-aucun}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       # Obtention des informations sur les commits pour les inclure dans la notification
       - name: Get commit info
@@ -82,35 +70,28 @@ jobs:
         run: |
           LAST_DEPLOYED_SHA="${LAST_DEPLOYED_SHA:-}"
 
-          if [ -n "$LAST_DEPLOYED_SHA" ] && git rev-parse --verify "$LAST_DEPLOYED_SHA" >/dev/null 2>&1; then
-            # Si un hash existe et est valide, on récupère les commits depuis ce hash
+          if [ -n "$LAST_DEPLOYED_SHA" ] && git rev-parse --verify --quiet "$LAST_DEPLOYED_SHA^{commit}" >/dev/null; then
+            # Commits livrés depuis le dernier déploiement réussi
             CHANGES=$(git log "$LAST_DEPLOYED_SHA..HEAD" --pretty=format:"• %h - %s (%an)" | sed 's/"/\\"/g')
-            # Utiliser une méthode plus fiable pour gérer les sauts de ligne
-            echo "changes<<EOF" >> $GITHUB_OUTPUT
-            echo "$CHANGES" >> $GITHUB_OUTPUT
-            echo "EOF" >> $GITHUB_OUTPUT
+            if [ -z "$CHANGES" ]; then
+              CHANGES="• Aucun nouveau commit depuis le dernier déploiement ($(git rev-parse --short "$LAST_DEPLOYED_SHA"))"
+            fi
           else
-            # Sinon, on récupère les 5 derniers commits
+            # Aucun déploiement réussi connu : on affiche les 5 derniers commits
             CHANGES=$(git log -5 --pretty=format:"• %h - %s (%an)" | sed 's/"/\\"/g')
-            # Utiliser une méthode plus fiable pour gérer les sauts de ligne
-            echo "changes<<EOF" >> $GITHUB_OUTPUT
-            echo "$CHANGES" >> $GITHUB_OUTPUT
-            echo "EOF" >> $GITHUB_OUTPUT
           fi
+
+          {
+            echo "changes<<EOF"
+            echo "$CHANGES"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
           # Informations sur le commit actuel
           echo "author=$(git log -1 --pretty=format:'%an')" >> $GITHUB_OUTPUT
           echo "message=$(git log -1 --pretty=format:'%s')" >> $GITHUB_OUTPUT
           echo "sha_short=$(git log -1 --pretty=format:'%h')" >> $GITHUB_OUTPUT
           echo "sha_full=$(git log -1 --pretty=format:'%H')" >> $GITHUB_OUTPUT
-
-      # Validation des changements
-      - name: Validate changes
-        run: |
-          if [ -z "${{ steps.commit-info.outputs.changes }}" ]; then
-            echo "Aucun changement détecté depuis le dernier déploiement"
-            exit 1
-          fi
 
       # Déploiement sur Clever Cloud
       # ⚠️ IMPORTANT - TOKEN CLEVER CLOUD:
@@ -134,23 +115,6 @@ jobs:
         env:
           CLEVER_TOKEN: ${{ secrets.clever_token }}
           CLEVER_SECRET: ${{ secrets.clever_secret }}
-
-      # Mise à jour du hash du dernier commit déployé
-      # NOTE: Cette étape nécessite un Personal Access Token avec les permissions 'repo' et 'actions:write'
-      # Le github.token par défaut n'a pas les permissions pour modifier les variables
-      - name: Update last deployed SHA
-        if: success()
-        env:
-          TARGET_VARIABLE: ${{ inputs.last_deployed_variable }}
-          SHA: ${{ steps.commit-info.outputs.sha_full }}
-          GITHUB_TOKEN: ${{ secrets.gh_pat || github.token }}
-        run: |
-          # Mise à jour de la variable
-          curl -X PATCH \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
-            -H "Accept: application/vnd.github.v3+json" \
-            -d "{\"value\":\"$SHA\"}" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/variables/$TARGET_VARIABLE"
 
       # Notification Slack en cas de succès
       - name: Slack notification - Success
