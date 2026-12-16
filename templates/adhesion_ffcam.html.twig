@@ -1,0 +1,9 @@
+{# lien d'adhésion FFCAM : formulaire du club si FFCAM_ADHESION_HCHK est renseignée, sinon recherche des clubs #}
+{% set ffcam_url = ffcam_adhesion_hchk
+    ? ffcam_adhesion_base_url ~ '?' ~ {IDCLUB: ffcam_idclub, Hchk: ffcam_adhesion_hchk}|url_encode
+    : ffcam_search_url %}
+<div class="{{ class | default('') }}" style="margin-bottom: 20px;">
+    <p class="menutitle">Adhérer au club</p>
+    {{ easy_include('mainmenu-adherer-au-club') }}
+    <a class="nice2" href="{{ ffcam_url }}">Adhérer au club</a>
+</div>
