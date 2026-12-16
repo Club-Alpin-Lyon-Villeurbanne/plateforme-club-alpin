@@ -113,7 +113,13 @@ while read -r ticket <&3; do
     # Une ligne : verdict, statut, liste, nom du ticket.
     verdict=$(jq -r --arg espace "$ESPACE_CLICKUP" \
         --argjson avant "$STATUTS_AVANT_VALIDATION" --argjson annules "$STATUTS_ANNULES" '
-        (.status.status // "" | ascii_downcase | gsub("[^\\p{L} ]"; "") | gsub("^ +| +$"; "")) as $statut
+        # Minuscules, y compris pour les lettres accentuées (« ANNULÉ » → « annulé ») :
+        # ascii_downcase ne traite que A-Z. Couvre A-Z, À-Þ (hors ×) et Œ.
+        def minuscules: explode
+            | map(if (. >= 65 and . <= 90) or (. >= 192 and . <= 222 and . != 215) then . + 32
+                  elif . == 338 then 339 else . end)
+            | implode;
+        (.status.status // "" | minuscules | gsub("[^\\p{L} ]"; "") | gsub("^ +| +$"; "")) as $statut
         | (if ((.team_id // $espace) | tostring) != $espace then "autre-espace"
            elif ($annules | index($statut)) != null then "annule"
            elif .status.type == "open" or ($avant | index($statut)) != null then "avant-validation"

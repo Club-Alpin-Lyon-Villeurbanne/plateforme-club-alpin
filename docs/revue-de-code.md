@@ -144,7 +144,7 @@ Le commentaire est posté par le compte technique `club-alpin-lyon-bot` (voir pl
 - **Sur GitHub** : onglet Actions → « Relance CodeRabbit » → « Run workflow ». La case « Simulation » affiche la PR qui serait relancée, sans commenter.
 - **En local**, avec `gh` connecté et `jq` installé : `SIMULATION=1 .github/scripts/relance-coderabbit.sh`.
 - **Résultat d'un passage** : le résumé de l'exécution dans l'onglet Actions indique la PR relancée, ou « Aucune PR à relancer ». Le journal détaille les PR en attente du délai ou déjà relancées.
-- **En cas d'échec**, GitHub prévient par mail la dernière personne qui a modifié la ligne `cron` du workflow, pas toute l'équipe.
+- **En cas d'échec**, GitHub prévient une seule personne, pas toute l'équipe : celle qui a modifié en dernier la ligne `cron` du workflow, ou celle qui l'a réactivé s'il a été désactivé ([documentation GitHub](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)). Le mail ne part que si cette personne a gardé les notifications GitHub Actions par e-mail (Settings → Notifications, rubrique « Actions »). Sinon, un échec ne se voit que dans l'onglet Actions : vérifier ce réglage après chaque changement de destinataire.
 
 ## Le compte technique `club-alpin-lyon-bot`
 

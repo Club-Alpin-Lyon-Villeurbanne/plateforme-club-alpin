@@ -17,9 +17,9 @@ Les commandes `make` se lancent depuis l'hôte (`make help` pour la liste compl�
 
 ```bash
 make init && make database-init        # première installation (seed minimal)
+make tests clear=1                     # la première fois : crée la base de test (caf_test) ; ensuite, la recrée
 make tests                             # tous les tests PHPUnit
 make tests path=tests/Service/FooTest.php   # un fichier
-make tests clear=1                     # réinitialise la base de test avant
 make phpstan                           # analyse statique, legacy inclus (niveau et exclusions dans phpstan.dist.neon)
 make php-cs-fix                        # corrige le style
 make php-cs                            # vérifie le style de src/ et tests/, sans corriger
@@ -36,7 +36,7 @@ Avant de proposer une PR : `make tests`, `make phpstan` et `make php-cs` doivent
 - `src/` : code Symfony (contrôleurs, entités, services, commandes, voters, ressources API).
 - `legacy/` : code PHP d'avant 2019, encore en production. Il est servi par [src/Controller/LegacyController.php](src/Controller/LegacyController.php), qui fait un `require` des pages pour les routes `/`, `/ajax/{file}` et `/{p1}.html` à `/{p1}/{p2}/{p3}/{p4}.html` (jusqu'à quatre segments). **Le nouveau code va dans Symfony**, jamais dans `legacy/` ; migrer du legacy vers Symfony est la priorité de la dette technique ([docs/dette-technique.md](docs/dette-technique.md)).
 - Entités clés : `User`, `Evt` (une **sortie**), `EventParticipation`, `Commission`, `Article`, `ExpenseReport` (note de frais), `Formation*` (brevets et compétences FFCAM).
-- Droits : `UserRights::allowed('code_du_droit')` et `allowedOnCommission()` ([src/UserRights.php](src/UserRights.php)), plus des voters Symfony dans `src/Security/Voter/`.
+- Droits : service `UserRights` ([src/UserRights.php](src/UserRights.php)), injecté puis appelé avec `$this->userRights->allowed('code_du_droit')` ou `allowedOnCommission()`, plus des voters Symfony dans `src/Security/Voter/`.
 - Multi-club : tout ce qui varie d'un club à l'autre passe par des variables d'environnement (`CAF_ID`, `CLUB_CAFNUM_PREFIX`, `SITENAME`, drapeaux comme `DISPLAY_NOTES_DE_FRAIS`…). Ne jamais coder en dur une valeur propre à Lyon.
 - Tâches planifiées : [clevercloud/cron.json](clevercloud/cron.json) → scripts `clevercloud/crons/*.sh` → commandes de `src/Command/`. Voir [docs/taches-planifiees.md](docs/taches-planifiees.md).
 
@@ -73,7 +73,7 @@ Voir [docs/revue-de-code.md](docs/revue-de-code.md). CodeRabbit relit chaque PR 
 
 Points à vérifier en revue, en plus des bugs :
 
-- **Droits** : toute nouvelle page, action ou route d'API contrôle les droits (`UserRights::allowed()`, voters), y compris pour un utilisateur connecté sans rôle.
+- **Droits** : toute nouvelle page, action ou route d'API contrôle les droits (`$this->userRights->allowed()`, voters), y compris pour un utilisateur connecté sans rôle.
 - **Multi-club** : aucune valeur propre à Lyon en dur ; ce qui varie d'un club à l'autre passe par une variable d'environnement.
 - **Legacy** : pas de nouveau code dans `legacy/` ; une modification legacy reste minimale.
 - **Décisions passées** : une PR qui défait un comportement ou un choix récent (voir `docs/decisions/` et l'historique des lignes touchées) doit le dire et renvoyer à une discussion ou un ticket. Sinon, le signaler.
