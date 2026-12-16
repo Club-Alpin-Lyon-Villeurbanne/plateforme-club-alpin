@@ -6,8 +6,8 @@ Tout le projet est en français : code métier, interface, commits, PRs, documen
 
 ## Stack
 
-- PHP 8.5, Symfony 7.4, Doctrine ORM 2, MySQL 8.0
-- API REST : API Platform 4 + JWT (lexik + refresh tokens), consommée notamment par l'application mobile
+- PHP, Symfony, Doctrine ORM, MySQL : versions dans `composer.json` (PHP et paquets) et `docker-compose.yml` (MySQL)
+- API REST : API Platform + JWT (lexik + refresh tokens), consommée notamment par l'application mobile
 - Front : Twig ; Vue 3 + TypeScript + Tailwind pour les notes de frais ; assets compilés par Vite
 - Hébergement : Clever Cloud (staging et prod), erreurs remontées dans Sentry
 
@@ -20,7 +20,7 @@ make init && make database-init        # première installation (seed minimal)
 make tests                             # tous les tests PHPUnit
 make tests path=tests/Service/FooTest.php   # un fichier
 make tests clear=1                     # réinitialise la base de test avant
-make phpstan                           # analyse statique (niveau 3, legacy inclus, config phpstan.dist.neon)
+make phpstan                           # analyse statique, legacy inclus (niveau et exclusions dans phpstan.dist.neon)
 make php-cs-fix                        # corrige le style
 make php-cs                            # vérifie le style de src/ et tests/, sans corriger
 make database-diff                     # génère une migration Doctrine
@@ -54,8 +54,8 @@ Avant de proposer une PR : `make tests`, `make phpstan` et `make php-cs` doivent
 
 ## Git, PRs et déploiement
 
-- Remotes : `origin` = fork personnel (on y pousse les branches), `upstream` = dépôt du club `Club-Alpin-Lyon-Villeurbanne/plateforme-club-alpin` (on en tire `main`). Se mettre à jour avec `git fetch upstream && git checkout main && git merge upstream/main`.
-- Branches depuis `main` : `feat/*`, `fix/*`, `docs/*`. PR depuis le fork vers `main` du dépôt du club (`gh pr create --repo Club-Alpin-Lyon-Villeurbanne/plateforme-club-alpin`).
+- Les PR visent `main` du dépôt du club `Club-Alpin-Lyon-Villeurbanne/plateforme-club-alpin`. Elles partent d'une branche de ce dépôt ou d'un fork, selon les droits et l'habitude de chacun : regarder `git remote -v` avant de pousser ou d'ouvrir une PR (depuis un fork : `gh pr create --repo Club-Alpin-Lyon-Villeurbanne/plateforme-club-alpin`).
+- Branches depuis un `main` à jour du dépôt du club : `feat/*`, `fix/*`, `docs/*`.
 - Messages de commit : `type(scope): description en français (#numéro de PR)`, par ex. `fix(notes-de-frais): …`. Types : `feat`, `fix`, `chore`, `docs`.
 - PR rédigée en français ; captures avant/après pour tout changement visuel. Sa description contient le lien du ticket ClickUp (`https://app.clickup.com/t/…`), vérifié par le check « Ticket ClickUp ».
 - Merge dans `main` → déploiement automatique sur le staging (clubalpinlyon.top).
@@ -69,7 +69,7 @@ Les tickets sont dans ClickUp (workspace `42653954`), surtout dans les listes «
 
 ## Revue de code
 
-Voir [docs/revue-de-code.md](docs/revue-de-code.md). CodeRabbit relit chaque PR vers `main`, hors brouillons, et l'approuve quand il n'a pas de remarque bloquante ; ces consignes lui servent de critères de revue. Sur les migrations, les droits et la sécurité, HelloAsso, la synchro FFCAM et les garde-fous eux-mêmes (`.coderabbit.yaml`, ce fichier, `.github/`), il n'approuve pas : une personne doit relire.
+Voir [docs/revue-de-code.md](docs/revue-de-code.md). CodeRabbit relit chaque PR vers `main`, hors brouillons ; ces consignes lui servent de critères de revue. Il n'approuve pas les PR : une personne en écriture, autre que l'auteur, doit approuver. Son approbation automatique est préparée dans `.coderabbit.yaml` mais pas encore activée.
 
 Points à vérifier en revue, en plus des bugs :
 

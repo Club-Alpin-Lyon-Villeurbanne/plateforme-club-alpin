@@ -1,10 +1,13 @@
 # Revue de code automatique (CodeRabbit)
 
-Une PR vers `main` peut être fusionnée sans relecture humaine, si elle passe ces garde-fous :
+Chaque PR vers `main` passe par ces garde-fous :
 
 - la CI est verte ;
-- [CodeRabbit](https://www.coderabbit.ai/) l'a relue et approuvée, sauf sur les parties sensibles où une personne doit approuver ;
-- elle est rattachée à un ticket ClickUp validé, ou une personne de l'équipe a jugé qu'un ticket n'était pas nécessaire.
+- [CodeRabbit](https://www.coderabbit.ai/) l'a relue ;
+- elle est rattachée à un ticket ClickUp validé, ou une personne de l'équipe a jugé qu'un ticket n'était pas nécessaire ;
+- une personne en écriture, autre que l'auteur, l'a approuvée.
+
+L'[approbation automatique](#approbation-automatique) par CodeRabbit est préparée dans `.coderabbit.yaml` mais **pas encore activée**. Elle permettrait de fusionner une PR sans relecture humaine, hors parties sensibles. Elle s'activera dans une PR à part, une fois l'équipe d'accord et les [prérequis](#avant-de-lactiver) remplis.
 
 La mise en production, elle, passe toujours par la PR « Push to prod », approuvée par une autre personne ([Déploiement](deploiement.md)).
 
@@ -13,7 +16,7 @@ Cette page décrit chaque pièce : CodeRabbit et son approbation, qui peut fusio
 ## CodeRabbit sur le dépôt
 
 - **Installation** : application GitHub installée sur l'organisation, avec le plan gratuit pour les projets open source.
-- **Réglages** : le fichier [`.coderabbit.yaml`](../.coderabbit.yaml) porte l'approbation automatique. Le reste (langue, profil de revue « Chill », fichiers exclus…) se règle dans l'interface web ([app.coderabbit.ai](https://app.coderabbit.ai)) : le fichier en hérite grâce à `inheritance: true`.
+- **Réglages** : le fichier [`.coderabbit.yaml`](../.coderabbit.yaml) porte les réglages de l'approbation automatique, désactivée pour l'instant. Le reste (langue, profil de revue « Chill », fichiers exclus…) se règle dans l'interface web ([app.coderabbit.ai](https://app.coderabbit.ai)) : le fichier en hérite grâce à `inheritance: true`.
 - **PR relues** : celles qui visent `main`, hors brouillons. Les PR vers `production` ne sont pas relues (revues désactivées pour cette branche).
 - **Consignes** : CodeRabbit lit [`CLAUDE.md`](../CLAUDE.md) et s'en sert comme critères de revue. La section « Revue de code » y liste les points à vérifier : droits, multi-club, legacy, décisions passées, données personnelles, tests.
 
@@ -25,32 +28,50 @@ Il publie sur chaque PR un check « CodeRabbit », qui n'est pas obligatoire pou
 | Review rate limited | neutre | revue **pas faite** : limite de revues atteinte |
 | Review skipped: … | ignoré | revue sautée (branche non relue, fichiers exclus…) |
 
-Un check neutre ne bloque pas une fusion. C'est l'approbation de CodeRabbit, et non son check, qui fait barrière : une PR que la limite a empêché de relire n'est pas approuvée.
+Un check neutre ne bloque pas une fusion : une PR que la limite a empêché de relire peut être fusionnée sans revue de CodeRabbit, dès qu'une personne l'approuve. La [relance automatique](#relance-automatique) redemande la revue de ces PR.
 
 ## Approbation automatique
 
-`main` exige une approbation. CodeRabbit la donne quand :
+**Pas encore activée** (`enabled: false` dans [`.coderabbit.yaml`](../.coderabbit.yaml)). Pour l'instant, CodeRabbit commente mais n'approuve ni ne demande de modifications : une personne doit approuver chaque PR. Cette section décrit ce qui se passera une fois activée.
+
+`main` exige une approbation. CodeRabbit la donnera quand :
 
 - sa revue du dernier commit est terminée ;
-- aucune de ses remarques bloquantes n'est ouverte ;
+- ses fils de discussion sont résolus ;
+- le risque qu'il évalue pour la PR est au plus « faible » ;
 - aucun fichier sensible n'est touché (liste ci-dessous).
 
+**Ce que vaut son approbation.** Un fil se résout de deux façons : CodeRabbit le résout lui-même quand un nouveau commit corrige le problème, ou l'auteur le résout à la main. Son approbation voudra donc dire « CodeRabbit a relu, et l'auteur estime avoir traité ses remarques », pas « une personne a vérifié ».
+
 Son approbation saute à chaque nouveau push, comme celle d'une personne : il doit relire le nouveau commit avant de réapprouver.
+
+**Limite de risque.** Les droits se vérifient dans chaque contrôleur : on ne peut pas lister tous les fichiers sensibles. CodeRabbit évalue sur chaque PR un risque de fusion (« Merge Risk ») et un risque de sécurité (plan Advanced). Il n'approuve pas au-dessus de « faible » (`max_merge_risk` et `max_security_risk`). Sans évaluation du dernier commit, par exemple quand la limite de revues a sauté la revue ou que tous les fichiers sont exclus (`composer.lock` seul), il n'approuve pas non plus.
 
 **Fichiers sensibles.** Sur ces fichiers, CodeRabbit relit mais n'approuve jamais : une autre personne doit approuver. Un seul fichier concerné suffit. La liste est dans [`.coderabbit.yaml`](../.coderabbit.yaml) :
 
 - migrations de base de données (`migrations/`) ;
-- droits et sécurité : `src/Security/`, `UserRights.php`, attribution des droits (`UserRight*`, `Usertype*`, `UserAttr*`), configuration de sécurité et des jetons JWT ;
+- droits et sécurité : `src/Security/`, `UserRights.php`, attribution des droits (`UserRight*`, `Usertype*`, `UserAttr*`), connexion (`LoginController`), administration (`AdminController`), configuration de sécurité et des jetons JWT ;
+- données exposées par l'API : `config/packages/api_platform.yaml`, `src/Serializer/` ;
+- tout le code legacy (`legacy/`), où les droits sont vérifiés page par page ;
 - paiements HelloAsso, et leur enregistrement dans Loxya ;
 - synchronisation des adhérents avec la FFCAM, dont la fusion des doublons ;
 - les garde-fous eux-mêmes : `.coderabbit.yaml`, `CLAUDE.md`, `.github/` (CI, check du ticket, relance).
 
 Limites à connaître :
 
-- **L'auteur ne peut pas forcer l'approbation** avec `@coderabbitai approve`. Une autre personne le peut, à condition d'avoir relu la PR.
+- **`@coderabbitai approve` et `@coderabbitai resolve`** résolvent les fils de CodeRabbit ; une fois l'approbation automatique activée, ils approuvent aussi la PR. L'auteur ne peut pas les lancer sur sa propre PR (`allow_author_approval: false`), mais n'importe quel autre compte le peut, y compris un compte extérieur à l'organisation tant que `chat.allow_non_org_members` est activé (voir [Avant de l'activer](#avant-de-lactiver)). Ils respectent la limite de risque et les fichiers sensibles. Tant que l'approbation automatique est désactivée, ils n'approuvent rien.
 - **Les admins du dépôt contournent les règles de `main`**, comme avant : ils peuvent fusionner sans aucune approbation, même sur les fichiers sensibles (voir [Qui peut fusionner dans `main`](#qui-peut-fusionner-dans-main)).
-- **Une PR ouverte depuis une branche du dépôt du club**, et non depuis un fork, est relue avec le `.coderabbit.yaml` de sa propre branche : elle pourrait retirer les fichiers sensibles de la liste. Les PR passent normalement par des forks, pour lesquels c'est le fichier de `main` qui compte. Restreindre la création de branches sur le dépôt du club fermerait cette porte.
+- **Une PR ouverte depuis une branche du dépôt du club** par une personne en écriture, et non depuis un fork, est relue avec le `.coderabbit.yaml` de sa propre branche : elle peut retirer ses propres exclusions. C'est le comportement de la source de configuration « Auto », réglage par défaut de CodeRabbit. Plusieurs personnes travaillent sur des branches du dépôt : à régler avant l'activation.
 - **Une PR que la limite a empêché de relire n'est pas approuvée.** Elle attend la relance automatique décrite plus bas.
+
+### Avant de l'activer
+
+L'activation se fait dans une PR à part, qui passe `enabled` à `true`. Avant :
+
+1. **L'équipe est d'accord** : l'activation change qui peut fusionner (voir [Qui peut fusionner dans `main`](#qui-peut-fusionner-dans-main)).
+2. **CodeRabbit lit sa configuration sur `main`** : dans les réglages du dépôt sur [app.coderabbit.ai](https://app.coderabbit.ai), « Configuration source » passe à « Default branch », et « Allow configuration changes from trusted PRs » est décoché. Une PR ne peut alors plus changer les règles qui s'appliquent à elle. Seul un admin de l'organisation sur CodeRabbit peut le faire ([documentation](https://docs.coderabbit.ai/configuration/branch)).
+3. **Un compte extérieur ne peut pas faire approuver une PR.** Le vérifier sur une PR de test juste après l'activation, avec `@coderabbitai approve` posté par un compte hors de l'organisation. S'il approuve, n'importe quel compte, ou le token du compte bot, donnerait l'approbation exigée sur `main` : passer `chat.allow_non_org_members` à `false` et ajouter `club-alpin-lyon-bot` à l'organisation, sans droit sur le dépôt, pour garder la relance.
+4. **Un essai en vrai** sur des PR de test, juste après l'activation : CodeRabbit approuve une PR simple, et son approbation débloque la fusion ; il n'approuve pas une PR qui touche un fichier sensible. Rien n'a encore tourné : les PR venant d'un fork sont relues avec la configuration de leur base, et `main` n'en avait pas.
 
 ## Qui peut fusionner dans `main`
 
@@ -63,9 +84,9 @@ Les règles viennent du ruleset `main-protection` (Settings → Rules → Rulese
 | Triage | Non. Peut poser des labels, dont `sans-ticket` |
 | Lecture | Non |
 
-- **L'approbation doit venir d'un autre compte que l'auteur** : GitHub interdit d'approuver sa propre PR. Elle compte si elle vient d'une personne qui a au moins le droit d'écriture, ou de CodeRabbit.
+- **L'approbation doit venir d'un autre compte que l'auteur** : GitHub interdit d'approuver sa propre PR. Elle compte si elle vient d'une personne qui a au moins le droit d'écriture, ou de CodeRabbit une fois l'approbation automatique activée.
 - **Une fois la PR approuvée et les checks verts**, n'importe quelle personne en écriture peut cliquer sur « Merge », l'auteur compris.
-- **Avec l'approbation automatique**, une personne en écriture peut donc fusionner sa propre PR sans relecture humaine dès que CodeRabbit l'a approuvée, sauf si elle touche un fichier sensible. C'est pour ça que le droit d'écriture est réservé aux personnes qui connaissent le fonctionnement de l'équipe.
+- **Une fois l'approbation automatique activée**, une personne en écriture pourra donc fusionner sa propre PR sans relecture humaine dès que CodeRabbit l'aura approuvée, sauf fichier sensible ou risque au-dessus de « faible ». C'est pour ça que le droit d'écriture doit être réservé aux personnes qui connaissent le fonctionnement de l'équipe.
 - **Les admins ne sont arrêtés par rien** : ni les fichiers sensibles, ni les checks. Leur nombre doit rester petit.
 
 ## Ticket ClickUp
@@ -73,7 +94,8 @@ Les règles viennent du ruleset `main-protection` (Settings → Rules → Rulese
 Le workflow [`ticket-clickup.yml`](../.github/workflows/ticket-clickup.yml) publie sur chaque PR vers `main` un check « Ticket ClickUp ». Il lance le script [`verifier-ticket-clickup.sh`](../.github/scripts/verifier-ticket-clickup.sh). Le check passe si l'une de ces conditions est remplie :
 
 - **La description contient le lien d'un ticket ClickUp validé**, sous la forme `https://app.clickup.com/t/…`. Est validé un ticket de l'espace du club dont les specs ont été validées : il n'est plus à son premier statut (« a specker », « a prioriser »), ni à « a venir », ni annulé. « prêt à dev », « spec prête », « developpement », « code review » et les statuts suivants passent.
-- **Une personne de l'équipe a ajouté le label `sans-ticket`** après avoir relu la PR : mise à jour de dépendance, correction d'une ligne… Le label ne compte que s'il a été posé par quelqu'un d'autre que l'auteur. Poser un label demande au moins le rôle « Triage » sur le dépôt.
+- **Une personne de l'équipe a ajouté le label `sans-ticket`** après avoir relu la PR : correction d'une ligne, mise à jour de dépendance faite à la main… Le label ne compte que s'il a été posé par quelqu'un d'autre que l'auteur. Poser un label demande au moins le rôle « Triage » sur le dépôt.
+- **La PR est ouverte par Dependabot** (`dependabot[bot]`) : une mise à jour de dépendance n'a pas besoin de ticket.
 
 Il se relance quand la PR est ouverte, poussée, sa description modifiée ou un label ajouté ou retiré. Si un ticket change de statut après coup, modifier la description de la PR (même sans rien changer d'utile) relance la vérification. En cas d'échec, le résumé de l'exécution dit pourquoi.
 
@@ -139,7 +161,7 @@ Compte GitHub « machine », dédié aux automatisations du club. Les conditions
 - **L'adresse est un groupe Google**, pour que plusieurs personnes reçoivent les mails de GitHub et de ClickUp : codes de vérification, invitations, réinitialisation du mot de passe, alertes de sécurité. Ces mails n'arrivent qu'aux membres d'`informatique@` ; ils se lisent aussi dans les conversations du groupe sur groups.google.com. Le groupe doit accepter les e-mails venant de l'extérieur du club, sinon ces mails sont refusés.
 - **La double authentification** se fait avec une appli d'authentification. Sa clé se range dans le coffre avec le mot de passe, pour que d'autres admins puissent se connecter.
 - **Ne jamais lui donner le droit d'écriture.** Son approbation compterait alors pour fusionner dans `main`, et son token permettrait de pousser du code.
-- **CodeRabbit répond à ce compte** bien qu'il ne soit pas membre de l'organisation, tant que le réglage `chat.allow_non_org_members` reste activé (c'est le défaut). Si on le désactive, il faudra ajouter le compte à l'organisation.
+- **CodeRabbit répond à ce compte** bien qu'il ne soit pas membre de l'organisation, tant que le réglage `chat.allow_non_org_members` reste activé (c'est le défaut). Si on le désactive (voir [Avant de l'activer](#avant-de-lactiver)), il faudra ajouter le compte à l'organisation, sans droit sur le dépôt.
 - **Ses notifications e-mail sont à couper** (Settings → Notifications du compte), sinon chaque PR qu'il commente envoie des mails à tout le groupe.
 
 ### Le token
@@ -149,7 +171,7 @@ Compte GitHub « machine », dédié aux automatisations du club. Les conditions
 | Type | token « classic » |
 | Droit | `public_repo` uniquement (suffit pour commenter) |
 | Secret GitHub | `GITHUBBOT_FOR_CODERABBIT_TOKEN`, dans les secrets Actions du dépôt du club |
-| Expiration | visible dans la liste des tokens du compte bot : prévoir un rappel pour le renouveler à temps |
+| Expiration | visible dans la liste des tokens du compte bot : prévoir un rappel pour le renouveler à temps. Une fois le point 3 d'[Avant de l'activer](#avant-de-lactiver) réglé, le recréer sans expiration : il n'a que `public_repo`, sur un compte sans droit sur le dépôt |
 
 Un token « fine-grained » ne convient pas : il ne permet pas d'écrire sur le dépôt public d'une organisation dont le compte n'est pas membre.
 
@@ -187,12 +209,12 @@ Ces réglages ne sont pas dans le dépôt. Un admin les fait dans les réglages 
 
 | Réglage | Où | Pourquoi |
 |---|---|---|
-| Droits d'écriture réservés aux personnes qui connaissent le fonctionnement de l'équipe | Settings → Collaborators and teams | Sans relecture humaine, chaque personne en écriture peut fusionner seule une PR approuvée par CodeRabbit |
+| Droits d'écriture réservés aux personnes qui connaissent le fonctionnement de l'équipe | Settings → Collaborators and teams | Une fois l'approbation automatique activée, chaque personne en écriture pourra fusionner seule une PR approuvée par CodeRabbit |
 | Label `sans-ticket` | Issues → Labels | Utilisé par le check du ticket |
 | Secret `CLICKUP_API_TOKEN` | Settings → Secrets and variables → Actions | Utilisé par le check du ticket ; token du [compte ClickUp technique](#son-compte-clickup) |
 | Secret `GITHUBBOT_FOR_CODERABBIT_TOKEN` | idem | Utilisé par la relance |
 | Checks obligatoires sur `main` : Playwright et « Ticket ClickUp », en plus de PHPUnit, PHPStan, PHP CS Fixer et GitGuardian | Settings → Rules → Rulesets → `main-protection` | Sans ça, ces checks ne bloquent pas une fusion |
-| Une approbation exigée sur `main` | idem | CodeRabbit la donne ; elle reste exigée pour que les fichiers sensibles demandent une personne |
+| Une approbation exigée sur `main` | idem | Une personne la donne, ou CodeRabbit une fois l'approbation automatique activée ; elle reste exigée pour que les fichiers sensibles demandent une personne |
 
 ## Questions ouvertes
 

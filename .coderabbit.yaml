@@ -9,14 +9,30 @@ inheritance: true
 
 reviews:
   auto_approvals:
-    # CodeRabbit approuve la PR quand sa revue du dernier commit est terminée et
-    # qu'aucune remarque bloquante n'est ouverte. Son approbation compte pour la
-    # règle « 1 approbation » de main, et elle saute à chaque nouveau push.
-    enabled: true
-    # L'auteur ne peut pas forcer l'approbation avec `@coderabbitai approve`.
+    # Désactivée pour l'instant : elle change qui peut fusionner (une personne en
+    # écriture pourrait fusionner seule une PR approuvée par CodeRabbit). Elle
+    # s'activera dans une PR à part, une fois l'équipe d'accord et les prérequis
+    # de docs/revue-de-code.md remplis. Les réglages ci-dessous sont prêts pour
+    # ce moment-là.
+    #
+    # Une fois activée, CodeRabbit approuve la PR quand sa revue du dernier commit
+    # est terminée et que ses fils de discussion sont résolus (par lui ou par
+    # l'auteur). Son approbation compte pour la règle « 1 approbation » de main,
+    # et elle saute à chaque nouveau push.
+    enabled: false
+    # L'auteur ne peut pas lancer `@coderabbitai approve` ni `@coderabbitai
+    # resolve` sur sa propre PR, que l'approbation automatique soit activée ou non.
     allow_author_approval: false
+    # Pas d'approbation au-delà d'un risque faible, même hors des chemins
+    # ci-dessous : les droits se vérifient dans chaque contrôleur, on ne peut pas
+    # tous les lister. Sans évaluation du dernier commit (revue limitée, fichiers
+    # tous exclus), CodeRabbit n'approuve pas. Le risque de sécurité demande le
+    # plan Advanced.
+    max_merge_risk: low
+    max_security_risk: low
     # Sur ces chemins, CodeRabbit relit mais n'approuve jamais : il faut
-    # l'approbation d'une autre personne. Un seul fichier concerné suffit.
+    # l'approbation d'une autre personne. Un seul fichier concerné suffit. Ces
+    # limites valent aussi pour `@coderabbitai approve`.
     overrides:
       # Migrations de base de données
       - paths:
@@ -36,6 +52,17 @@ reviews:
           - "config/jwt/**"
           - "src/EventListener/JWT*.php"
           - "src/Controller/JwtController.php"
+          - "src/Controller/LoginController.php"
+          - "src/Controller/AdminController.php"
+        enabled: false
+      # Données exposées par l'API (application mobile)
+      - paths:
+          - "config/packages/api_platform.yaml"
+          - "src/Serializer/**"
+        enabled: false
+      # Code legacy : les droits y sont vérifiés page par page
+      - paths:
+          - "legacy/**"
         enabled: false
       # Paiements HelloAsso, et leur enregistrement dans Loxya
       - paths:

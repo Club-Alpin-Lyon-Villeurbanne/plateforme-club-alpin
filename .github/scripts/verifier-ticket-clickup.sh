@@ -10,7 +10,8 @@
 #   - ou une personne autre que l'auteur a ajouté le label `sans-ticket` : elle a relu
 #     la PR et jugé qu'un ticket n'était pas nécessaire (mise à jour de dépendance,
 #     correction d'une ligne…). Seules les personnes qui ont au moins le rôle
-#     « Triage » sur le dépôt peuvent poser un label.
+#     « Triage » sur le dépôt peuvent poser un label ;
+#   - ou elle est ouverte par Dependabot (mise à jour de dépendance).
 #
 # Variables d'environnement :
 #   PR_NUMBER          numéro de la PR (obligatoire)
@@ -58,6 +59,12 @@ echec() {
 
 pr=$(gh api "repos/$DEPOT/pulls/$PR_NUMBER")
 auteur=$(jq -r '.user.login' <<< "$pr")
+
+# 0. Mises à jour de dépendances ouvertes par Dependabot : pas de ticket. Un compte
+#    de personne ne peut pas porter ce nom, réservé aux applications GitHub.
+if [ "$auteur" = "dependabot[bot]" ]; then
+    reussite "PR de Dependabot : pas de ticket nécessaire."
+fi
 
 # 1. Label « sans-ticket », posé par quelqu'un d'autre que l'auteur.
 if jq -e --arg label "$LABEL_SANS_TICKET" '.labels | any(.name == $label)' <<< "$pr" > /dev/null; then
