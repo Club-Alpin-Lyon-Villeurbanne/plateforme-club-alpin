@@ -34,14 +34,16 @@ Un check neutre ne bloque pas une fusion. C'est l'approbation de CodeRabbit, et 
 
 - sa revue du dernier commit est terminée ;
 - ses fils de discussion sont résolus ;
-- le risque qu'il évalue pour la PR est au plus « faible » ;
+- le risque de fusion qu'il évalue pour la PR est au plus « faible » ;
 - aucun fichier sensible n'est touché (liste ci-dessous).
 
 **Ce que vaut son approbation.** Un fil se résout de deux façons : CodeRabbit le résout lui-même quand un nouveau commit corrige le problème, ou l'auteur le résout à la main. Son approbation veut donc dire « CodeRabbit a relu, et l'auteur estime avoir traité ses remarques », pas « une personne a vérifié ».
 
 Son approbation saute à chaque nouveau push, comme celle d'une personne : il doit relire le nouveau commit avant de réapprouver.
 
-**Limite de risque.** Les droits se vérifient dans chaque contrôleur : on ne peut pas lister tous les fichiers sensibles. CodeRabbit évalue sur chaque PR un risque de fusion (« Merge Risk ») et un risque de sécurité (plan Advanced). Il n'approuve pas au-dessus de « faible » (`max_merge_risk` et `max_security_risk`). Sans évaluation du dernier commit, par exemple quand la limite de revues a sauté la revue ou que tous les fichiers sont exclus (`composer.lock` seul), il n'approuve pas non plus.
+**Limite de risque.** Les droits se vérifient dans chaque contrôleur : on ne peut pas lister tous les fichiers sensibles. CodeRabbit évalue sur chaque PR un risque de fusion (« Merge Risk ») et n'approuve pas au-dessus de « faible » (`max_merge_risk`). Des consignes (`merge_risk_instructions`) lui font noter au moins « moderate » toute PR qui touche aux droits, à la connexion, aux données personnelles exposées, à l'envoi de fichiers, aux paiements ou au SQL écrit à la main. Sans évaluation du dernier commit, par exemple quand la limite de revues a sauté la revue ou que tous les fichiers sont exclus (`composer.lock` seul), il n'approuve pas non plus.
+
+Il n'y a pas de limite sur le risque de sécurité (`max_security_risk`). CodeRabbit ne l'évalue que sur les PR qui changent l'architecture de sécurité : avec cette limite, il n'approuverait aucune autre PR ([documentation](https://docs.coderabbit.ai/pr-reviews/approval-risk-limits#set-a-security-risk-limit)).
 
 **Fichiers sensibles.** Sur ces fichiers, CodeRabbit relit mais n'approuve jamais : une autre personne doit approuver. Un seul fichier concerné suffit. La liste est dans [`.coderabbit.yaml`](../.coderabbit.yaml) :
 
@@ -55,7 +57,7 @@ Son approbation saute à chaque nouveau push, comme celle d'une personne : il do
 
 Limites à connaître :
 
-- **`@coderabbitai approve` et `@coderabbitai resolve`** résolvent les fils de CodeRabbit et approuvent la PR, sans attendre ses pré-merge checks. L'auteur ne peut pas les lancer sur sa propre PR (`allow_author_approval: false`), mais n'importe quel autre compte le peut, y compris un compte extérieur à l'organisation tant que `chat.allow_non_org_members` est activé (voir [Activation](#activation)). Ils respectent la limite de risque et les fichiers sensibles.
+- **`@coderabbitai approve` et `@coderabbitai resolve`** résolvent les fils de CodeRabbit et approuvent la PR. L'auteur ne peut pas les lancer sur sa propre PR (`allow_author_approval: false`), mais n'importe quel autre compte le peut, y compris un compte extérieur à l'organisation ou le compte bot. Ils ne donnent rien de plus que ce que l'auteur obtient en résolvant les fils à la main : ils respectent la limite de risque et les fichiers sensibles, et demandent une revue terminée du dernier commit. Seuls les pré-merge checks de CodeRabbit en mode « error » leur échappent ; par défaut, ces checks sont en mode « warning ».
 - **Les admins du dépôt contournent les règles de `main`**, comme avant : ils peuvent fusionner sans aucune approbation, même sur les fichiers sensibles (voir [Qui peut fusionner dans `main`](#qui-peut-fusionner-dans-main)).
 - **Une PR ouverte depuis une branche du dépôt du club** par une personne en écriture, et non depuis un fork, serait relue avec le `.coderabbit.yaml` de sa propre branche si la source de configuration de CodeRabbit restait sur « Auto », son réglage par défaut : elle pourrait retirer ses propres exclusions. Le réglage « Default branch » (voir [Activation](#activation)) ferme cette porte. La ligne « Source mode » de la « Run configuration », en bas des commentaires de CodeRabbit, indique le réglage utilisé.
 - **Une PR que la limite a empêché de relire n'est pas approuvée.** Elle attend la relance automatique décrite plus bas.
@@ -67,10 +69,10 @@ L'approbation automatique s'active avec `enabled: true` dans [`.coderabbit.yaml`
 1. **L'accord de l'équipe** : elle change qui peut fusionner (voir [Qui peut fusionner dans `main`](#qui-peut-fusionner-dans-main)).
 2. **Des droits d'écriture réservés** aux personnes qui connaissent le fonctionnement de l'équipe (Settings → Collaborators and teams).
 3. **CodeRabbit lit sa configuration sur `main`** : dans les réglages du dépôt sur [app.coderabbit.ai](https://app.coderabbit.ai), « Configuration source » passe à « Default branch », et « Allow configuration changes from trusted PRs » est décoché. Une PR ne peut alors plus changer les règles qui s'appliquent à elle. Seul un admin de l'organisation sur CodeRabbit peut le faire ([documentation](https://docs.coderabbit.ai/configuration/branch)).
+
 Juste après l'activation, vérifier sur des PR de test :
 
-4. **Un compte extérieur ne peut pas faire approuver une PR.** Le vérifier avec `@coderabbitai approve` posté par un compte hors de l'organisation. S'il approuve, n'importe quel compte, ou le token du compte bot, donnerait l'approbation exigée sur `main` : passer `chat.allow_non_org_members` à `false` et ajouter `club-alpin-lyon-bot` à l'organisation, sans droit sur le dépôt, pour garder la relance.
-5. **Le fonctionnement réel** : CodeRabbit approuve une PR simple, et son approbation débloque la fusion ; il n'approuve pas une PR qui touche un fichier sensible.
+4. **Le fonctionnement réel** : CodeRabbit approuve une PR simple, et son approbation débloque la fusion ; il n'approuve pas une PR qui touche un fichier sensible. Son résumé (« Recent review info » → « Automatic approval policy ») indique les limites appliquées et, s'il n'approuve pas, pourquoi.
 
 ## Qui peut fusionner dans `main`
 
@@ -162,7 +164,7 @@ Compte GitHub « machine », dédié aux automatisations du club. Les conditions
 - **L'adresse est un groupe Google**, pour que plusieurs personnes reçoivent les mails de GitHub et de ClickUp : codes de vérification, invitations, réinitialisation du mot de passe, alertes de sécurité. Ces mails n'arrivent qu'aux membres d'`informatique@` ; ils se lisent aussi dans les conversations du groupe sur groups.google.com. Le groupe doit accepter les e-mails venant de l'extérieur du club, sinon ces mails sont refusés.
 - **La double authentification** se fait avec une appli d'authentification. Sa clé se range dans le coffre avec le mot de passe, pour que d'autres admins puissent se connecter.
 - **Ne jamais lui donner le droit d'écriture.** Son approbation compterait alors pour fusionner dans `main`, et son token permettrait de pousser du code.
-- **CodeRabbit répond à ce compte** bien qu'il ne soit pas membre de l'organisation, tant que le réglage `chat.allow_non_org_members` reste activé (c'est le défaut). Si on le désactive (voir [Activation](#activation)), il faudra ajouter le compte à l'organisation, sans droit sur le dépôt.
+- **CodeRabbit répond à ce compte** bien qu'il ne soit pas membre de l'organisation, tant que le réglage `chat.allow_non_org_members` reste activé (c'est le défaut). Si on le désactive un jour, il faudra ajouter le compte à l'organisation, sans droit sur le dépôt.
 - **Ses notifications e-mail sont à couper** (Settings → Notifications du compte), sinon chaque PR qu'il commente envoie des mails à tout le groupe.
 
 ### Le token
