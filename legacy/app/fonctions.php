@@ -219,8 +219,8 @@ function twigRender(string $path, array $params = []): ?string
     return LegacyContainer::get('legacy_twig')->render($path, $params);
 }
 
-// enregistrement de l'activité sur le site
-function mylog($code, $desc, $connectme = true)
+// enregistrement de l'activité sur le site ; false si la trace n'a pas pu être enregistrée
+function mylog($code, $desc, $connectme = true): bool
 {
     // tronqués à la taille des colonnes : une valeur trop longue ferait échouer l'enregistrement
     $code_log_admin = LegacyContainer::get('legacy_mysqli_handler')->escapeString(mb_substr(trim($code), 0, 100));
@@ -232,9 +232,8 @@ function mylog($code, $desc, $connectme = true)
 
     $req = "INSERT INTO `caf_log_admin` (`code_log_admin` ,`desc_log_admin` ,`date_log_admin`, `ip_log_admin`, `user_log_admin`)
         VALUES ('$code_log_admin',  '$desc_log_admin',  '$date_log_admin', '$ip_log_admin', $user_log_admin_sql)";
-    if (!LegacyContainer::get('legacy_mysqli_handler')->query($req)) {
-        $errTab[] = 'Erreur SQL lors du log';
-    }
+
+    return (bool) LegacyContainer::get('legacy_mysqli_handler')->query($req);
 }
 
 // ma fonction d'insertion élément inline

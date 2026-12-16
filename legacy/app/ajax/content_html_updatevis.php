@@ -12,17 +12,30 @@ if (isGranted(SecurityConstants::ROLE_CONTENT_MANAGER)) {
     $log .= "\n code_content_html :  " . $code_content_html;
 
     if ($code_content_html) {
-        // update VIS
-        $stmt = LegacyContainer::get('legacy_mysqli_handler')->prepare("UPDATE `caf_content_html` SET  `vis_content_html` =  ? WHERE  `code_content_html` = ? AND  `lang_content_html` LIKE  'fr' ORDER BY  `date_content_html` DESC  LIMIT 1");
-        $stmt->bind_param('is', $vis_content_html, $code_content_html);
-        if ($stmt->execute()) {
-            $result['success'] = true;
+        // update VIS : la modification et sa trace sont enregistrées ensemble, ou pas du tout
+        $db = LegacyContainer::get('legacy_mysqli_handler');
+        $db->beginTransaction();
+        try {
+            $stmt = $db->prepare("UPDATE `caf_content_html` SET  `vis_content_html` =  ? WHERE  `code_content_html` = ? AND  `lang_content_html` LIKE  'fr' ORDER BY  `date_content_html` DESC  LIMIT 1");
+            $stmt->bind_param('is', $vis_content_html, $code_content_html);
+            $enregistre = $stmt->execute();
+            $lignesModifiees = $stmt->affected_rows;
+            $stmt->close();
+
             // aucune trace si le bloc avait déjà cette visibilité
-            if ($stmt->affected_rows > 0) {
-                mylog('edit-html-vis', ($vis_content_html ? 'Activation' : 'Désactivation') . ' du bloc : « ' . $code_content_html . ' »', false);
+            if ($enregistre && $lignesModifiees > 0 && !mylog('edit-html-vis', ($vis_content_html ? 'Activation' : 'Désactivation') . ' du bloc : « ' . $code_content_html . ' »', false)) {
+                throw new RuntimeException('Trace du journal non enregistrée');
             }
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollback();
+            Sentry\captureException($e);
+            $enregistre = false;
         }
-        $stmt->close();
+        $result['success'] = $enregistre;
+        if (!$enregistre) {
+            $result['error'] = 'visibilité non enregistrée';
+        }
         $log .= "\n req :  UPDATE ...";
         // retour contenu si visible
         if ($vis_content_html) {
