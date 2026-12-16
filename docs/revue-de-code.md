@@ -102,6 +102,8 @@ Il se relance quand la PR est ouverte, poussée, sa description modifiée ou un 
 
 **Sécurité.** Le workflow utilise `pull_request_target`, le seul déclencheur qui donne accès au secret pour une PR venant d'un fork. En contrepartie, il ne doit jamais récupérer ni exécuter le code de la PR : il prend le script sur `main` et lit la PR par l'API GitHub. Toute modification de ce workflow doit garder cette règle, et passe par une relecture humaine (`.github/` fait partie des fichiers sensibles).
 
+**Politique d'Actions.** GitHub bloque `pull_request_target` par défaut sur les dépôts publics : le check échoue alors au démarrage (« Startup failure »), avant même de lancer le script. Une politique du dépôt l'autorise pour ce seul workflow (Settings → Actions → Policies, « Ticket ClickUp : autoriser pull_request_target », limitée à `.github/workflows/ticket-clickup.yml`). Renommer ou déplacer le workflow demande de mettre à jour cette politique. Détails : [documentation GitHub](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target).
+
 **Tester en local**, avec `gh` connecté et `jq` installé, dans un terminal. Le token est demandé sans s'afficher, et il ne reste ni dans l'historique ni dans le terminal :
 
 ```bash
@@ -210,6 +212,7 @@ Ces réglages ne sont pas dans le dépôt. Un admin les fait dans les réglages 
 |---|---|---|
 | Droits d'écriture réservés aux personnes qui connaissent le fonctionnement de l'équipe | Settings → Collaborators and teams | Chaque personne en écriture peut fusionner seule une PR approuvée par CodeRabbit |
 | Label `sans-ticket` | Issues → Labels | Utilisé par le check du ticket |
+| Politique d'Actions « Ticket ClickUp : autoriser pull_request_target » | Settings → Actions → Policies | Sans elle, GitHub bloque le check du ticket au démarrage |
 | Secret `CLICKUP_API_TOKEN` | Settings → Secrets and variables → Actions | Utilisé par le check du ticket ; token du [compte ClickUp technique](#son-compte-clickup) |
 | Secret `GITHUBBOT_FOR_CODERABBIT_TOKEN` | idem | Utilisé par la relance |
 | Checks obligatoires sur `main` : Playwright et « Ticket ClickUp », en plus de PHPUnit, PHPStan, PHP CS Fixer et GitGuardian | Settings → Rules → Rulesets → `main-protection` | Sans ça, ces checks ne bloquent pas une fusion |
