@@ -25,6 +25,8 @@
 ### Qualité de code
 
 - **code-quality.yaml** : Lint et analyse statique sur chaque PR
+- **relance-coderabbit.yml** : toutes les 30 min, relance la revue CodeRabbit d'une PR bloquée par la limite de revues (voir [Revue de code automatique](revue-de-code.md))
+- **ticket-clickup.yml** : vérifie sur chaque PR vers `main` qu'elle est rattachée à un ticket ClickUp validé (voir [Revue de code automatique](revue-de-code.md#ticket-clickup))
 
 ### Déploiement
 

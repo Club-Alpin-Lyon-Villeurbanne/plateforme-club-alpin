@@ -1,0 +1,43 @@
+name: Ticket ClickUp
+
+# Vérifie qu'une PR vers main est rattachée à un ticket ClickUp validé, ou qu'une
+# personne de l'équipe a ajouté le label `sans-ticket` après l'avoir relue.
+# Voir docs/revue-de-code.md.
+#
+# SÉCURITÉ : pull_request_target donne accès au secret ClickUp, y compris pour les PR
+# venant d'un fork. Ce workflow ne doit donc JAMAIS récupérer ni exécuter le code de
+# la PR : il prend le script sur main et ne lit la PR que par l'API GitHub.
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: ticket-clickup-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ticket:
+    name: Ticket ClickUp
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # La branche main, jamais la PR (voir l'avertissement en tête de fichier).
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Vérifier le ticket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLICKUP_API_TOKEN: ${{ secrets.CLICKUP_API_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: ./.github/scripts/verifier-ticket-clickup.sh

@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# Configuration de CodeRabbit pour ce dépôt. Voir docs/revue-de-code.md.
+
+# Les réglages absents de ce fichier (langue, profil de revue, fichiers exclus…)
+# viennent de l'interface web de CodeRabbit. Sans cette ligne, ils reprendraient
+# leurs valeurs par défaut.
+inheritance: true
+
+reviews:
+  auto_approvals:
+    # Désactivée pour l'instant : elle change qui peut fusionner (une personne en
+    # écriture pourrait fusionner seule une PR approuvée par CodeRabbit). Elle
+    # s'activera dans une PR à part, une fois l'équipe d'accord et les prérequis
+    # de docs/revue-de-code.md remplis. Les réglages ci-dessous sont prêts pour
+    # ce moment-là.
+    #
+    # Une fois activée, CodeRabbit approuve la PR quand sa revue du dernier commit
+    # est terminée et que ses fils de discussion sont résolus (par lui ou par
+    # l'auteur). Son approbation compte pour la règle « 1 approbation » de main,
+    # et elle saute à chaque nouveau push.
+    enabled: false
+    # L'auteur ne peut pas lancer `@coderabbitai approve` ni `@coderabbitai
+    # resolve` sur sa propre PR, que l'approbation automatique soit activée ou non.
+    allow_author_approval: false
+    # Pas d'approbation au-delà d'un risque faible, même hors des chemins
+    # ci-dessous : les droits se vérifient dans chaque contrôleur, on ne peut pas
+    # tous les lister. Sans évaluation du dernier commit (revue limitée, fichiers
+    # tous exclus), CodeRabbit n'approuve pas. Le risque de sécurité demande le
+    # plan Advanced.
+    max_merge_risk: low
+    max_security_risk: low
+    # Sur ces chemins, CodeRabbit relit mais n'approuve jamais : il faut
+    # l'approbation d'une autre personne. Un seul fichier concerné suffit. Ces
+    # limites valent aussi pour `@coderabbitai approve`.
+    overrides:
+      # Migrations de base de données
+      - paths:
+          - "migrations/**"
+        enabled: false
+      # Droits et sécurité, dont l'attribution des droits (UserRight, Usertype, UserAttr)
+      - paths:
+          - "src/Security/**"
+          - "src/UserRights.php"
+          - "src/**/UserRight*"
+          - "src/**/Usertype*"
+          - "src/**/UserAttr*"
+          - "config/packages/security.yaml"
+          - "config/routes/security.yaml"
+          - "config/packages/lexik_jwt_authentication.yaml"
+          - "config/packages/gesdinet_jwt_refresh_token.yaml"
+          - "config/jwt/**"
+          - "src/EventListener/JWT*.php"
+          - "src/Controller/JwtController.php"
+          - "src/Controller/LoginController.php"
+          - "src/Controller/AdminController.php"
+        enabled: false
+      # Données exposées par l'API (application mobile)
+      - paths:
+          - "config/packages/api_platform.yaml"
+          - "src/Serializer/**"
+        enabled: false
+      # Code legacy : les droits y sont vérifiés page par page
+      - paths:
+          - "legacy/**"
+        enabled: false
+      # Paiements HelloAsso, et leur enregistrement dans Loxya
+      - paths:
+          - "src/**/HelloAsso*"
+          - "src/Controller/PaymentController.php"
+          - "src/Service/LoxyaReservationService.php"
+        enabled: false
+      # Synchronisation des adhérents avec la FFCAM, et la fusion des doublons
+      - paths:
+          - "src/Command/Ffcam*.php"
+          - "src/Service/Ffcam*.php"
+          - "src/Utils/MemberMerger.php"
+          - "clevercloud/crons/sync-*.sh"
+        enabled: false
+      # Les garde-fous eux-mêmes : règles de CodeRabbit, consignes lues par l'IA,
+      # workflows GitHub (CI, check du ticket, relance)
+      - paths:
+          - ".coderabbit.yaml"
+          - "CLAUDE.md"
+          - ".github/**"
+        enabled: false
