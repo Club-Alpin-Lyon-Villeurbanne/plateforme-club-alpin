@@ -172,14 +172,14 @@ Compte GitHub « machine », dédié aux automatisations du club. Les conditions
 | Type | token « classic » |
 | Droit | `public_repo` uniquement (suffit pour commenter) |
 | Secret GitHub | `GITHUBBOT_FOR_CODERABBIT_TOKEN`, dans les secrets Actions du dépôt du club |
-| Expiration | visible dans la liste des tokens du compte bot : prévoir un rappel pour le renouveler à temps. Une fois le point 4 d'[Activation](#activation) vérifié, le recréer sans expiration : il n'a que `public_repo`, sur un compte sans droit sur le dépôt |
+| Expiration | aucune (vérifié le 16 décembre 2026) : il n'a que `public_repo`, sur un compte sans droit sur le dépôt. GitHub révoque un token inutilisé pendant un an, ce qui n'arrive pas ici : la relance s'en sert toutes les 30 minutes |
 
 Un token « fine-grained » ne convient pas : il ne permet pas d'écrire sur le dépôt public d'une organisation dont le compte n'est pas membre.
 
-Si le workflow échoue avec une erreur d'authentification (`Bad credentials`, HTTP 401), le token a expiré ou a été révoqué. Pour le renouveler :
+Si le workflow échoue avec une erreur d'authentification (`Bad credentials`, HTTP 401), le token a été révoqué. Pour le renouveler :
 
 1. Se connecter à GitHub avec le compte bot (identifiants dans le coffre).
-2. Settings → Developer settings → Personal access tokens → Tokens (classic) → ouvrir le token → « Regenerate token », en gardant le seul droit `public_repo`.
+2. Settings → Developer settings → Personal access tokens → Tokens (classic) → ouvrir le token → « Regenerate token », en gardant le seul droit `public_repo` et sans date d'expiration.
 3. Dans le dépôt du club : Settings → Secrets and variables → Actions → mettre à jour `GITHUBBOT_FOR_CODERABBIT_TOKEN`.
 4. Lancer le workflow à la main en simulation pour vérifier.
 
