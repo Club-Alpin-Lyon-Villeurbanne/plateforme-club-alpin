@@ -616,6 +616,23 @@ class SortieControllerTest extends WebTestCase
         $this->assertSame(Evt::STATUS_PUBLISHED_VALIDE, $event->getStatus());
     }
 
+    public function testUnInscritQuiDoitRenouvelerNeRecoitPasLesValeursMasqueesSurLaFiche(): void
+    {
+        [$event, , $inscrit] = $this->sortiePublieeAvecUnInscrit();
+        // adhésion à renouveler : droits d'un visiteur, la fiche lui masque le RDV
+        $inscrit->setDoitRenouveler(true);
+        $this->getContainer()->get('doctrine')->getManager()->flush();
+
+        $this->modifierSortie($event, ['rdv' => 'Parking de la piscine']);
+
+        $emails = $this->emailsEnvoyesA($inscrit);
+        $this->assertCount(1, $emails);
+        $this->assertEmailHtmlBodyContains($emails[0], 'Des modifications ont été apportées à la sortie (lieu de RDV covoiturage).');
+        $this->assertEmailHtmlBodyNotContains($emails[0], 'Parking de la piscine');
+        $this->assertEmailHtmlBodyNotContains($emails[0], 'Hotel de ville');
+        $this->assertEmailTextBodyNotContains($emails[0], 'Parking de la piscine');
+    }
+
     public function testUneSortieJamaisPublieeNAccumulePasDeModifications(): void
     {
         [$event, , $inscrit] = $this->sortiePublieeAvecUnInscrit();

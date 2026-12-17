@@ -251,6 +251,10 @@ class SortieController extends AbstractController
             $event->setDenivele($formData['denivele']);
             $event->setDistance($formData['distance']);
 
+            // changements à annoncer tout de suite aux participants, une fois la modification enregistrée
+            /** @var ?EmailChanges $changesToAnnounce */
+            $changesToAnnounce = null;
+
             if (!$isUpdate) {
                 $event->setCode($this->slugHelper->generateSlug($event->getTitre()));
             } else {
@@ -326,7 +330,7 @@ class SortieController extends AbstractController
                     // s'ajoutent aux changements déjà en attente (une sortie jamais publiée n'en a pas et n'en accumule pas)
                     $event->setPendingEmailChanges($this->mergePendingEmailChanges($event->getPendingEmailChanges(), $emailChanges));
                 } elseif (!$event->isDraft() && (!empty($emailChanges['withValues']) || !empty($emailChanges['linkedFields']))) {
-                    $this->sendUpdateNotificationEmail($mailer, $event, false, $emailChanges['withValues'], array_column($emailChanges['linkedFields'], 'label'));
+                    $changesToAnnounce = $emailChanges;
                 }
             }
 
@@ -365,6 +369,11 @@ class SortieController extends AbstractController
             $carbonCostHelper->updateForEvent($event);
             $entityManager->persist($event);
             $entityManager->flush();
+
+            // après l'enregistrement : si celui-ci échoue, les participants ne reçoivent pas de valeurs non enregistrées
+            if (null !== $changesToAnnounce) {
+                $this->sendUpdateNotificationEmail($mailer, $event, false, $changesToAnnounce['withValues'], array_column($changesToAnnounce['linkedFields'], 'label'));
+            }
 
             return $this->redirectToRoute('profil_sorties_self');
         }
@@ -1542,13 +1551,19 @@ class SortieController extends AbstractController
                     'role' => $participation->getRole(),
                 ], [], null, $event->getUser()->getEmail());
             } else {
+                // une adhésion à renouveler donne les droits d'un visiteur (UserRights) : la fiche lui masque
+                // horaires, RDV et détails pratiques, donc l'e-mail nomme les champs modifiés sans leurs valeurs
+                $canReadValues = !$participation->getUser()->getDoitRenouveler();
                 $mailer->send($participation->getUser(), 'transactional/sortie-modifiee', [
                     'event_url' => $this->generateUrl('sortie', ['code' => $event->getCode(), 'id' => $event->getId()], UrlGeneratorInterface::ABSOLUTE_URL),
                     'event_name' => $event->getTitre(),
                     'commission' => $event->getCommission()->getTitle(),
                     'event_date' => $event->getStartDate()->format('d/m/Y'),
-                    'changes_with_values' => $changesWithValues,
-                    'linked_changed_fields' => $linkedChangedFields,
+                    'changes_with_values' => $canReadValues ? $changesWithValues : [],
+                    'linked_changed_fields' => $canReadValues ? $linkedChangedFields : array_merge(
+                        array_map(static fn (array $change) => mb_lcfirst($change['label']), $changesWithValues),
+                        $linkedChangedFields,
+                    ),
                 ], [], null, $event->getUser()->getEmail());
             }
         }
