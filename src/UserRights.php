@@ -86,6 +86,32 @@ class UserRights implements ResetInterface
             return $this->getVisitorRights();
         }
 
+        $userRights = $this->getMemberRights($user);
+
+        if ($this->isAdmin()) {
+            return array_fill_keys(array_keys($userRights), true);
+        }
+
+        return $this->cachedUserRights = $userRights;
+    }
+
+    /**
+     * Le droit, sans paramètre, d'une autre personne que celle connectée (ex. le destinataire d'un e-mail),
+     * selon la même règle que allowed() : droits d'un visiteur si l'adhésion est à renouveler, sinon les siens
+     * et ceux d'un adhérent. Le rôle d'administrateur ne change rien ici : il n'ajoute aucun droit à la liste.
+     */
+    public function allowedForUser(User $user, string $codeUserright): bool
+    {
+        $userRights = $user->getDoitRenouveler() ? $this->getVisitorRights() : $this->getMemberRights($user);
+
+        return isset($userRights[$codeUserright]);
+    }
+
+    /**
+     * Droits d'une personne dont l'adhésion est à jour : les siens, plus ceux d'un adhérent (sauf pour un salarié).
+     */
+    private function getMemberRights(User $user): array
+    {
         $userRights = $this->userRightRepository->findRightsByUser($user->getId());
 
         if (!$user->hasAttribute(UserAttr::SALARIE)) {
@@ -95,11 +121,7 @@ class UserRights implements ResetInterface
             }
         }
 
-        if ($this->isAdmin()) {
-            return array_fill_keys(array_keys($userRights), true);
-        }
-
-        return $this->cachedUserRights = $userRights;
+        return $userRights;
     }
 
     private function getVisitorRights(): array

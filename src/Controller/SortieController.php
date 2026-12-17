@@ -28,6 +28,7 @@ use App\Repository\UserRepository;
 use App\Repository\UserRightRepository;
 use App\Service\HelloAssoService;
 use App\Twig\JavascriptGlobalsExtension;
+use App\UserRights;
 use App\Utils\Enums\ExpenseReportStatusEnum;
 use App\Utils\ExcelExport;
 use App\Utils\PdfGenerator;
@@ -70,6 +71,7 @@ class SortieController extends AbstractController
         protected string $defaultAppointmentPlace,
         protected string $editoLineLink,
         protected string $imageRightLink,
+        protected UserRights $userRights,
     ) {
     }
 
@@ -1551,9 +1553,9 @@ class SortieController extends AbstractController
                     'role' => $participation->getRole(),
                 ], [], null, $event->getUser()->getEmail());
             } else {
-                // une adhésion à renouveler donne les droits d'un visiteur (UserRights) : la fiche lui masque
-                // horaires, RDV et détails pratiques, donc l'e-mail nomme les champs modifiés sans leurs valeurs
-                $canReadValues = !$participation->getUser()->getDoitRenouveler();
+                // sans user_read_limited (adhésion à renouveler, par ex.), la fiche masque horaires, RDV et
+                // détails pratiques : l'e-mail nomme alors les champs modifiés sans leurs valeurs
+                $canReadValues = $this->userRights->allowedForUser($participation->getUser(), 'user_read_limited');
                 $mailer->send($participation->getUser(), 'transactional/sortie-modifiee', [
                     'event_url' => $this->generateUrl('sortie', ['code' => $event->getCode(), 'id' => $event->getId()], UrlGeneratorInterface::ABSOLUTE_URL),
                     'event_name' => $event->getTitre(),

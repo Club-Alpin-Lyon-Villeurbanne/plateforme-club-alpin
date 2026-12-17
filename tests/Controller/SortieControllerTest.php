@@ -633,6 +633,26 @@ class SortieControllerTest extends WebTestCase
         $this->assertEmailTextBodyNotContains($emails[0], 'Parking de la piscine');
     }
 
+    public function testUneSortieSansDateDeRendezVousEstRefuseeHorsBrouillon(): void
+    {
+        [$event, , $inscrit] = $this->sortiePublieeAvecUnInscrit();
+        $dateAvant = $event->getStartDate();
+
+        $crawler = $this->client->request('GET', sprintf('/modifier-une-sortie/%d', $event->getId()));
+        $form = $crawler->selectButton('event_eventSave')->form();
+        // le champ n'est obligatoire que dans le navigateur
+        $form['event[startDate]'] = '';
+        $form['event[rdv]'] = 'Parking de la piscine';
+        $this->client->submit($form);
+
+        $this->assertFalse($this->client->getResponse()->isRedirect());
+        $this->assertSelectorTextContains('body', 'La date et heure de RDV / covoiturage est obligatoire.');
+        $this->assertCount(0, $this->emailsEnvoyesA($inscrit));
+        $event = $this->rechargerSortie($event);
+        $this->assertEquals($dateAvant, $event->getStartDate());
+        $this->assertSame('Hotel de ville', $event->getRdv());
+    }
+
     public function testUneSortieJamaisPublieeNAccumulePasDeModifications(): void
     {
         [$event, , $inscrit] = $this->sortiePublieeAvecUnInscrit();
