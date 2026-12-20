@@ -263,6 +263,133 @@ HTML;
         $this->assertStringContainsString('src="https://some-external-site.com/photo.jpg"', $result);
     }
 
+    #[DataProvider('editorInlineFormattingProvider')]
+    public function testPreservesEditorInlineFormatting(string $input, string $expected): void
+    {
+        $this->assertSame($expected, $this->sanitizer->sanitize($input));
+    }
+
+    public static function editorInlineFormattingProvider(): array
+    {
+        return [
+            'taille de police' => [
+                '<p><span style="font-size:20px;">Grand texte</span></p>',
+                '<p><span style="font-size:20px;">Grand texte</span></p>',
+            ],
+            'couleur du texte' => [
+                '<p><span style="color:hsl(0, 75%, 60%);">Rouge</span></p>',
+                '<p><span style="color:hsl(0, 75%, 60%);">Rouge</span></p>',
+            ],
+            'couleur de fond' => [
+                '<p><span style="background-color:#e6e64d;">Fond jaune</span></p>',
+                '<p><span style="background-color:#e6e64d;">Fond jaune</span></p>',
+            ],
+            'police' => [
+                '<p><span style="font-family:\'Courier New\', Courier, monospace;">Code</span></p>',
+                '<p><span style="font-family:&#039;Courier New&#039;, Courier, monospace;">Code</span></p>',
+            ],
+            'plusieurs formats combinés' => [
+                '<p><span style="background-color:rgb(255, 255, 0);color:#000000;font-size:12px;">Mix</span></p>',
+                '<p><span style="background-color:rgb(255, 255, 0);color:#000000;font-size:12px;">Mix</span></p>',
+            ],
+            'surlignage' => [
+                '<p><mark class="marker-yellow">Surligné</mark> et <mark class="pen-red">stylo</mark></p>',
+                '<p><mark class="marker-yellow">Surligné</mark> et <mark class="pen-red">stylo</mark></p>',
+            ],
+            'soulignement' => [
+                '<p><span style="text-decoration:underline;">Souligné</span></p>',
+                '<p><span style="text-decoration:underline;">Souligné</span></p>',
+            ],
+            'taille par mot-clé' => [
+                '<p><span style="font-size:xx-large;">Très grand</span></p>',
+                '<p><span style="font-size:xx-large;">Très grand</span></p>',
+            ],
+            'taille décimale, sans zéro initial et unité en majuscules' => [
+                '<p><span style="font-size:13.3333px;">A</span><span style="font-size:.9em;">B</span><span style="font-size:1.125REM;">C</span></p>',
+                '<p><span style="font-size:13.3333px;">A</span><span style="font-size:.9em;">B</span><span style="font-size:1.125REM;">C</span></p>',
+            ],
+            'attributs sûrs conservés sur span et mark' => [
+                '<p><span id="ancre" lang="en" dir="ltr" title="x">Ancre</span><mark class="marker-green" id="m" lang="en" title="y">Surligné</mark></p>',
+                '<p><span id="ancre" lang="en" dir="ltr" title="x">Ancre</span><mark class="marker-green" id="m" lang="en" title="y">Surligné</mark></p>',
+            ],
+            'titres et gras inchangés' => [
+                '<h2>Titre</h2><p><strong>Gras</strong><br />Ligne</p>',
+                '<h2>Titre</h2><p><strong>Gras</strong><br />Ligne</p>',
+            ],
+        ];
+    }
+
+    #[DataProvider('dangerousInlineFormattingProvider')]
+    public function testRemovesDangerousInlineFormatting(string $input, string $expected): void
+    {
+        $this->assertSame($expected, $this->sanitizer->sanitize($input));
+    }
+
+    public static function dangerousInlineFormattingProvider(): array
+    {
+        return [
+            'propriété CSS non autorisée' => [
+                '<span style="position:fixed;top:0;color:red;">Texte</span>',
+                '<span style="color:red;">Texte</span>',
+            ],
+            'url() dans le fond' => [
+                '<span style="background-color:url(https://evil.example/x.png);">Texte</span>',
+                '<span>Texte</span>',
+            ],
+            'background raccourci avec url()' => [
+                '<span style="background:url(javascript:alert(1));">Texte</span>',
+                '<span>Texte</span>',
+            ],
+            'expression()' => [
+                '<span style="color:expression(alert(1));">Texte</span>',
+                '<span>Texte</span>',
+            ],
+            'échappement CSS' => [
+                '<span style="color:\\72 ed;">Texte</span>',
+                '<span>Texte</span>',
+            ],
+            'var() et taille démesurée' => [
+                '<span style="color:var(--x);font-size:99999px;">Texte</span>',
+                '<span>Texte</span>',
+            ],
+            'taille démesurée en rem' => [
+                '<span style="font-size:999rem;">Texte</span>',
+                '<span>Texte</span>',
+            ],
+            'taille nulle' => [
+                '<span style="font-size:0px;">Texte</span>',
+                '<span>Texte</span>',
+            ],
+            'décoration de texte non autorisée' => [
+                '<span style="text-decoration:blink;">Texte</span>',
+                '<span>Texte</span>',
+            ],
+            'classe de surlignage inconnue' => [
+                '<mark class="marker-yellow hidden admin-only">Texte</mark>',
+                '<mark class="marker-yellow">Texte</mark>',
+            ],
+            'surlignage sans classe valide' => [
+                '<mark class="evil">Texte</mark>',
+                '<mark>Texte</mark>',
+            ],
+            'événement sur span' => [
+                '<span style="color:red;" onmouseover="alert(1)">Texte</span>',
+                '<span style="color:red;">Texte</span>',
+            ],
+        ];
+    }
+
+    public function testColorPatternRunsInLinearTime(): void
+    {
+        $input = '<span style="color:rgb(' . str_repeat(' ', 490000) . 'x;">Texte</span>';
+
+        $start = microtime(true);
+        $result = $this->sanitizer->sanitize($input);
+
+        $this->assertLessThan(1.0, microtime(true) - $start);
+        $this->assertStringNotContainsString('style=', $result);
+    }
+
     public function testBlocksHttpImages(): void
     {
         // HTTP images should be blocked (only HTTPS allowed)
