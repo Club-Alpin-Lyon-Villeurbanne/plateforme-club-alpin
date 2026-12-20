@@ -1,6 +1,8 @@
 doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
+        # se reconnecte si MySQL a coupé la connexion avant une transaction (workers Messenger)
+        wrapper_class: App\Bridge\Doctrine\ReconnectingConnection
         mapping_types:
             enum: string
         # IMPORTANT: You MUST configure your server version,
