@@ -9,27 +9,23 @@ inheritance: true
 
 reviews:
   auto_approvals:
-    # Désactivée pour l'instant : elle change qui peut fusionner (une personne en
-    # écriture pourrait fusionner seule une PR approuvée par CodeRabbit). Elle
-    # s'activera dans une PR à part, une fois l'équipe d'accord et les prérequis
-    # de docs/revue-de-code.md remplis. Les réglages ci-dessous sont prêts pour
-    # ce moment-là.
-    #
-    # Une fois activée, CodeRabbit approuve la PR quand sa revue du dernier commit
-    # est terminée et que ses fils de discussion sont résolus (par lui ou par
-    # l'auteur). Son approbation compte pour la règle « 1 approbation » de main,
-    # et elle saute à chaque nouveau push.
-    enabled: false
+    # CodeRabbit approuve la PR quand sa revue du dernier commit est terminée et
+    # que ses fils de discussion sont résolus (par lui ou par l'auteur). Son
+    # approbation compte pour la règle « 1 approbation » de main : une personne
+    # en écriture peut alors fusionner seule. Elle saute à chaque nouveau push.
+    # Prérequis et vérifications : section « Activation » de docs/revue-de-code.md.
+    enabled: true
     # L'auteur ne peut pas lancer `@coderabbitai approve` ni `@coderabbitai
-    # resolve` sur sa propre PR, que l'approbation automatique soit activée ou non.
+    # resolve` sur sa propre PR.
     allow_author_approval: false
-    # Pas d'approbation au-delà d'un risque faible, même hors des chemins
-    # ci-dessous : les droits se vérifient dans chaque contrôleur, on ne peut pas
-    # tous les lister. Sans évaluation du dernier commit (revue limitée, fichiers
-    # tous exclus), CodeRabbit n'approuve pas. Le risque de sécurité demande le
-    # plan Advanced.
+    # Pas d'approbation au-delà d'un risque de fusion faible, même hors des
+    # chemins ci-dessous : les droits se vérifient dans chaque contrôleur, on ne
+    # peut pas tous les lister. `merge_risk_instructions`, plus bas, fait compter
+    # les changements qui touchent à la sécurité. Sans évaluation du dernier
+    # commit (revue limitée, fichiers tous exclus), CodeRabbit n'approuve pas.
+    # Pas de `max_security_risk` : CodeRabbit n'évalue ce risque que sur les PR
+    # qui changent l'architecture de sécurité, et n'approuverait aucune autre PR.
     max_merge_risk: low
-    max_security_risk: low
     # Sur ces chemins, CodeRabbit relit mais n'approuve jamais : il faut
     # l'approbation d'une autre personne. Un seul fichier concerné suffit. Ces
     # limites valent aussi pour `@coderabbitai approve`.
@@ -84,3 +80,16 @@ reviews:
           - "CLAUDE.md"
           - ".github/**"
         enabled: false
+
+  # Ce qui rend une PR risquée à fusionner, pour la limite `max_merge_risk`.
+  merge_risk_instructions: |
+    Note au moins « moderate » toute PR qui change, même dans un seul contrôleur,
+    un service ou un template : qui peut voir ou modifier une donnée (vérification
+    de droits, voter, isGranted, UserRights, filtre par commission ou par
+    adhérent), la connexion ou les sessions, les données personnelles
+    d'adhérents exposées (nouvelle route, nouveau champ d'API, export, contenu
+    d'un e-mail), l'envoi de fichiers, les paiements, ou une requête SQL écrite
+    à la main.
+    Une PR qui ne touche que la documentation, les tests, ou des textes et des
+    styles de l'interface, sans changer les données affichées ni le comportement
+    côté serveur, est au plus « low ».
