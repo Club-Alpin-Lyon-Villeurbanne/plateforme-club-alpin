@@ -574,6 +574,11 @@ class EventType extends AbstractType
                 // cohérence dates début et fin
                 $startDate = $form->get('startDate')->getData();
                 $endDate = $form->get('endDate')->getData();
+                // le champ n'est obligatoire que dans le navigateur ; seul un brouillon peut rester sans date
+                // (une date illisible n'est pas synchronisée : le validateur signale déjà l'erreur)
+                if (!$isDraftSave && null === $startDate && $form->get('startDate')->isSynchronized()) {
+                    $form->get('startDate')->addError(new FormError('La date et heure de RDV / covoiturage est obligatoire.'));
+                }
                 if ($startDate && $endDate && $endDate <= $startDate) {
                     $form->get('startDate')->addError(new FormError(
                         'La date de RDV / covoiturage doit être antérieure à la date de retour.'
