@@ -416,6 +416,14 @@ class EventType extends AbstractType
                     $this->eventFormHelper->sansLienWhatsApp(),
                 ],
             ])
+            ->add('skipNewSortieAlert', CheckboxType::class, [
+                'label' => 'Ne pas envoyer l\'alerte « Nouvelle sortie » aux abonnés',
+                'required' => false,
+                'help' => 'Groupe déjà constitué, cycle…',
+                'help_attr' => [
+                    'class' => 'mini',
+                ],
+            ])
             ->add('autoAccept', CheckboxType::class, [
                 'label' => 'Accepter automatiquement les demandes d\'inscription',
                 'required' => false,
