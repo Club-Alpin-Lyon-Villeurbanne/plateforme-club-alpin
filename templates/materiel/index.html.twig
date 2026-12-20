@@ -38,7 +38,7 @@
                         <div class="text-container">
                             Vous avez déjà un compte avec l'email : <b>{{ user.email }}</b> 
                             créé le {{ user.materielAccountCreatedAt ? user.materielAccountCreatedAt.format('d/m/Y à H:i') : '' }}<br>
-                            Veuillez rechercher votre mot de passe dans vos emails.
+                            Votre mot de passe vous a été envoyé par e-mail à la création du compte. En cas d'oubli, utilisez « Mot de passe oublié ? » sur la page de connexion de Loxya.
                         </div>
                     </div>
                     <a href="{{ materiel_platform_url }}" target="_blank" class="nice2 blue">
@@ -59,7 +59,7 @@
                         La création de votre compte et la réception de vos identifiants / mot de passe par mail se feront instantanément.
                     </p>
                     <p class="mb-4 text-sm text-gray-600">
-                        Pensez à bien noter ou enregistrer votre mot de passe. Il nous est impossible de le changer s'il venait à être perdu. Merci de faire attention.
+                        Pensez à bien noter ou enregistrer votre mot de passe. En cas d'oubli, utilisez « Mot de passe oublié ? » sur la page de connexion de Loxya.
                     </p>
                     <form method="post" action="{{ path('materiel_create_account') }}" class="w-full sm:w-auto">
                         <button type="submit" class="nice2 blue" style="font-size: 1rem; padding: 8px 20px;">
